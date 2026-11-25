@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Resource Vault & YouTube Masterclasses - AI-Powered Student Career Study System{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center space-x-2 text-xs font-bold text-gold-400 uppercase tracking-widest mb-1">
+                <i class="fa-solid fa-graduation-cap"></i>
+                <span>Learning Resource Vault & Famous Video Masterclasses</span>
+            </div>
+            <h1 class="text-2xl lg:text-3xl font-extrabold text-white">Curated Free Resources & Video Playlists</h1>
+            <p class="text-xs sm:text-sm text-slate-400">Hand-picked, 100% free tutorials, documentation, university courses, and famous YouTube playlists from basic to advanced.</p>
+        </div>
+
+        <!-- Primary Section Tabs -->
+        <div class="inline-flex p-1.5 rounded-2xl bg-[#0c2621] border border-[#1a493f] text-xs font-bold space-x-1 self-start md:self-auto">
+            <button onclick="switchVaultTab('youtube')" id="tabBtnYoutube" class="px-4 py-2 rounded-xl bg-red-600 text-white transition flex items-center space-x-2 shadow">
+                <i class="fa-brands fa-youtube text-sm"></i>
+                <span>YouTube Playlists ({{ youtube_playlists|length }})</span>
+            </button>
+            <button onclick="switchVaultTab('university')" id="tabBtnUniversity" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white transition flex items-center space-x-2">
+                <i class="fa-solid fa-building-columns text-sm"></i>
+                <span>Courses & Docs ({{ resources|length }})</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Active Student Level Banner -->
+    <div class="p-4 rounded-2xl bg-[#0c2621] border border-[#1a493f] flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs {% if profile.experience_level == 'Beginner' %}bg-forest-500/20 text-forest-300 border border-forest-500/30{% elif profile.experience_level == 'Pro' %}bg-rose-500/20 text-rose-300 border border-rose-500/30{% else %}bg-gold-500/20 text-gold-300 border border-gold-500/30{% endif %}">
+                {% if profile.experience_level == 'Beginner' %}🟢{% elif profile.experience_level == 'Pro' %}🔴{% else %}🟡{% endif %}
+            </div>
+            <div>
+                <p class="text-xs font-bold text-white">Your Current Level: <span class="text-gold-400">{{ profile.experience_level }}</span></p>
+                <p class="text-[11px] text-slate-400">Target Role: <strong class="text-slate-200">{{ profile.target_career }}</strong> • Verified video playlists curated for this track below.</p>
+            </div>
+        </div>
+        <button onclick="openModal('levelSwitchModal')" class="text-xs font-bold text-forest-400 hover:underline">Change Level &rarr;</button>
+    </div>
+
+    <!-- SECTION 1: FAMOUS YOUTUBE PLAYLISTS & MASTERCLASSES -->
+    <div id="youtubeSection" class="space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-white flex items-center space-x-2">
+                <i class="fa-brands fa-youtube text-red-500 text-lg"></i>
+                <span>Famous YouTube Video Playlists & Masterclasses</span>
+            </h2>
+            <span class="text-xs text-slate-400">Top Indian & Global Tech Educators</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for p in youtube_playlists %}
+            <div class="bg-[#0c2621] border border-[#1a493f] rounded-3xl p-5 hover:border-red-500/50 transition shadow-lg flex flex-col justify-between group">
+                <div>
+                    <div class="flex items-center justify-between mb-2.5">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-7 h-7 rounded-lg bg-red-600/15 text-red-500 flex items-center justify-center text-sm font-bold">
+                                <i class="fa-brands fa-youtube"></i>
+                            </span>
+                            <span class="text-xs font-bold text-slate-200">{{ p.channel }}</span>
+                        </div>
+                        <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-[#081e1a] text-gold-300 border border-[#18463c]">
+                            {{ p.badge }}
+                        </span>
+                    </div>
+
+                    <h3 class="text-base font-bold text-white group-hover:text-gold-300 transition-colors">{{ p.title }}</h3>
+                    <div class="flex items-center space-x-2 text-[11px] text-forest-400 font-semibold mt-1">
+                        <span>{{ p.category }}</span>
+                        <span>•</span>
+                        <span class="text-slate-400">{{ p.level }}</span>
+                        <span>•</span>
+                        <span class="text-slate-400">{{ p.videos_count }}</span>
+                    </div>
+                    <p class="text-xs text-slate-300 mt-2 leading-relaxed">{{ p.description }}</p>
+                </div>
+
+                <div class="mt-5 pt-3.5 border-t border-[#163f37] flex items-center justify-between">
+                    <span class="text-[11px] text-emerald-400 font-bold flex items-center space-x-1">
+                        <i class="fa-solid fa-circle-check text-xs"></i>
+                        <span>100% Free Video Course</span>
+                    </span>
+                    <a href="{{ p.url }}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition flex items-center space-x-1.5 shadow-md shadow-red-900/30">
+                        <i class="fa-solid fa-play text-[10px]"></i>
+                        <span>Watch Playlist</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- SECTION 2: UNIVERSITY COURSES & DOCUMENTATION -->
+    <div id="universitySection" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-white flex items-center space-x-2">
+                <i class="fa-solid fa-building-columns text-forest-400 text-lg"></i>
+                <span>University Curricula, Interactive Labs & Documentation</span>
+            </h2>
+            <div class="inline-flex p-1 rounded-xl bg-[#081e1a] border border-[#18463c] text-xs font-semibold space-x-1">
+                <button onclick="filterResources('all')" class="res-filter px-3 py-1 rounded-lg bg-forest-600 text-white transition">All</button>
+                <button onclick="filterResources('Beginner')" class="res-filter px-3 py-1 rounded-lg text-slate-400 hover:text-white transition">🟢 Beginner</button>
+                <button onclick="filterResources('Intermediate')" class="res-filter px-3 py-1 rounded-lg text-slate-400 hover:text-white transition">🟡 Intermediate</button>
+                <button onclick="filterResources('Pro')" class="res-filter px-3 py-1 rounded-lg text-slate-400 hover:text-white transition">🔴 Pro</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="resourceGrid">
+            {% for r in resources %}
+            <div class="res-card bg-[#0c2621] border border-[#1a493f] rounded-3xl p-6 flex flex-col justify-between hover:border-[#226355] transition shadow-lg group" data-level="{{ r.level }}">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full {% if r.level == 'Beginner' %}bg-forest-500/20 text-forest-300 border border-forest-500/30{% elif r.level == 'Pro' %}bg-rose-500/20 text-rose-300 border border-rose-500/30{% else %}bg-gold-500/20 text-gold-300 border border-gold-500/30{% endif %}">
+                            {{ r.level }}
+                        </span>
+                        <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-[#081e1a] text-slate-300 border border-[#18463c]">
+                            {{ r.badge }}
+                        </span>
+                    </div>
+
+                    <h3 class="text-base font-bold text-white group-hover:text-gold-300 transition-colors">{{ r.title }}</h3>
+                    <p class="text-[11px] font-semibold text-forest-400 mt-0.5">{{ r.category }}</p>
+                    <p class="text-xs text-slate-300 mt-2 leading-relaxed">{{ r.description }}</p>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-[#163f37] flex items-center justify-between">
+                    <span class="text-[11px] text-emerald-400 font-bold flex items-center space-x-1">
+                        <i class="fa-solid fa-gift text-xs"></i>
+                        <span>100% Free Access</span>
+                    </span>
+                    <a href="{{ r.url }}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-[#081e1a] hover:bg-forest-600 hover:text-white text-slate-200 text-xs font-bold border border-[#1b4d42] transition flex items-center space-x-1.5">
+                        <span>Open Resource</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function switchVaultTab(tab) {
+        const ytSec = document.getElementById('youtubeSection');
+        const uniSec = document.getElementById('universitySection');
+        const ytBtn = document.getElementById('tabBtnYoutube');
+        const uniBtn = document.getElementById('tabBtnUniversity');
+
+        if (tab === 'youtube') {
+            ytSec.classList.remove('hidden');
+            uniSec.classList.add('hidden');
+            ytBtn.classList.add('bg-red-600', 'text-white', 'shadow');
+            ytBtn.classList.remove('text-slate-400');
+            uniBtn.classList.remove('bg-forest-600', 'text-white', 'shadow');
+            uniBtn.classList.add('text-slate-400');
+        } else {
+            ytSec.classList.add('hidden');
+            uniSec.classList.remove('hidden');
+            uniBtn.classList.add('bg-forest-600', 'text-white', 'shadow');
+            uniBtn.classList.remove('text-slate-400');
+            ytBtn.classList.remove('bg-red-600', 'text-white', 'shadow');
+            ytBtn.classList.add('text-slate-400');
+        }
+    }
+
+    function filterResources(level) {
+        document.querySelectorAll('.res-filter').forEach(b => {
+            b.classList.remove('bg-forest-600', 'text-white');
+            b.classList.add('text-slate-400');
+        });
+        event.target.classList.remove('text-slate-400');
+        event.target.classList.add('bg-forest-600', 'text-white');
+
+        const cards = document.querySelectorAll('.res-card');
+        cards.forEach(card => {
+            const cardLevel = card.getAttribute('data-level');
+            if (level === 'all' || cardLevel === level) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+</script>
+{% endblock %}

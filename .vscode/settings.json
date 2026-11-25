@@ -1,0 +1,16 @@
+{
+    "python.defaultInterpreterPath": "C:\\Users\\Arman Pandey\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+    "files.associations": {
+        "*.html": "html"
+    },
+    "files.exclude": {
+        "**/.git": true,
+        "**/.svn": true,
+        "**/.hg": true,
+        "**/CVS": true,
+        "**/.DS_Store": true,
+        "**/Thumbs.db": true,
+        "**/__pycache__": true
+    },
+    "terminal.integrated.defaultProfile.windows": "Command Prompt"
+}

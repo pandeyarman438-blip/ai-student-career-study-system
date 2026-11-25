@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+
+{% block title %}Study & Pomodoro Hub - EduPulse AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center space-x-2 text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-1">
+                <i class="fa-solid fa-stopwatch"></i>
+                <span>Focus & Academic Engine</span>
+            </div>
+            <h1 class="text-2xl lg:text-3xl font-extrabold text-white">Smart Study Planner & Pomodoro Hub</h1>
+            <p class="text-sm text-slate-400">Track syllabus milestones, crush deep work sessions, and keep your daily study streak alive.</p>
+        </div>
+        <div class="flex items-center space-x-3">
+            <button onclick="openModal('addSubjectModal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 flex items-center space-x-2 transition">
+                <i class="fa-solid fa-book-medical text-brand-400"></i>
+                <span>Add Subject</span>
+            </button>
+            <button onclick="openModal('quickTaskModal')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/30 flex items-center space-x-2 transition">
+                <i class="fa-solid fa-plus"></i>
+                <span>New Study Task</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Live Pomodoro Focus Block (Hero Component) -->
+    <div class="bg-gradient-to-br from-[#121c2e] via-[#101826] to-[#0c121e] border border-emerald-500/25 rounded-3xl p-6 lg:p-8 shadow-2xl relative overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            
+            <!-- Left: Pomodoro Timer Display (7 cols) -->
+            <div class="lg:col-span-7 flex flex-col items-center justify-center text-center">
+                <!-- Mode Switcher Buttons -->
+                <div class="inline-flex p-1.5 rounded-2xl bg-slate-900/80 border border-slate-800 space-x-1 mb-6">
+                    <button id="modeFocus" onclick="setTimerMode('focus', 25)" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow transition">
+                        🎯 Deep Focus (25m)
+                    </button>
+                    <button id="modeShort" onclick="setTimerMode('short', 5)" class="px-4 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white transition">
+                        ☕ Short Break (5m)
+                    </button>
+                    <button id="modeLong" onclick="setTimerMode('long', 15)" class="px-4 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white transition">
+                        🌴 Long Break (15m)
+                    </button>
+                </div>
+
+                <!-- Timer Digits -->
+                <div class="relative my-2">
+                    <div id="timerDisplay" class="text-7xl sm:text-8xl font-black tracking-tight text-white font-mono drop-shadow-[0_0_35px_rgba(16,185,129,0.3)]">
+                        25:00
+                    </div>
+                    <p id="timerStatusLabel" class="text-xs font-bold uppercase tracking-widest text-emerald-400 mt-2">Ready to Focus</p>
+                </div>
+
+                <!-- Timer Controls -->
+                <div class="flex items-center space-x-4 mt-6">
+                    <button id="timerToggleBtn" onclick="toggleTimer()" class="w-36 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold shadow-lg shadow-emerald-500/30 flex items-center justify-center space-x-2 transition active:scale-95">
+                        <i class="fa-solid fa-play" id="timerIcon"></i>
+                        <span id="timerBtnText">Start Focus</span>
+                    </button>
+                    <button onclick="resetTimer()" class="w-12 h-12 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 flex items-center justify-center transition hover:text-white">
+                        <i class="fa-solid fa-rotate-right text-sm"></i>
+                    </button>
+                    <!-- Ambient Sound Audio Generator Toggle -->
+                    <button id="soundToggleBtn" onclick="toggleAmbientSound()" class="px-3.5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium flex items-center space-x-2 transition" title="Toggle Synthesized White Noise">
+                        <i class="fa-solid fa-volume-high text-brand-400"></i>
+                        <span id="soundLabel">White Noise: Off</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Session Association & Quick Notes (5 cols) -->
+            <div class="lg:col-span-5 bg-[#162032] border border-[#233352] p-5 rounded-2xl">
+                <h3 class="text-sm font-bold text-white mb-1 flex items-center space-x-2">
+                    <i class="fa-solid fa-tag text-emerald-400"></i>
+                    <span>Log Session To Subject</span>
+                </h3>
+                <p class="text-xs text-slate-400 mb-4">Completed intervals will automatically credit your study minutes & streak.</p>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Active Subject</label>
+                        <select id="activeSessionSubject" class="w-full bg-[#0b0f19] border border-[#26334d] rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-emerald-500">
+                            {% for subj in subjects %}
+                            <option value="{{ subj.name }}">{{ subj.code }} - {{ subj.name }}</option>
+                            {% endfor %}
+                            <option value="General Coding & Projects">General Coding & Projects</option>
+                            <option value="Career & Interview Prep">Career & Interview Prep</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Session Goal / Notes</label>
+                        <input type="text" id="activeSessionNotes" placeholder="e.g. Implement Binary Search Tree deletion" class="w-full bg-[#0b0f19] border border-[#26334d] rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between text-xs">
+                        <span class="text-slate-400">Total sessions today:</span>
+                        <span class="font-bold text-emerald-400" id="todaySessionsCount">{{ recent_logs|length }} logged</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Subjects Syllabus Management -->
+    <div class="bg-[#111827] border border-[#1e293b] rounded-3xl p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h2 class="text-base font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-book text-brand-400"></i>
+                    <span>Enrolled Coursework & Syllabus Tracker</span>
+                </h2>
+                <p class="text-xs text-slate-400">Adjust the slider to update your syllabus completion percentage</p>
+            </div>
+            <button onclick="openModal('addSubjectModal')" class="text-xs text-brand-400 hover:text-brand-300 font-bold flex items-center space-x-1">
+                <i class="fa-solid fa-plus"></i>
+                <span>Add Subject</span>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for subj in subjects %}
+            <div class="p-4 rounded-2xl bg-[#162032] border border-[#233352]">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold text-brand-400 tracking-wider uppercase">{{ subj.code }}</span>
+                        <h3 class="text-sm font-bold text-slate-100">{{ subj.name }}</h3>
+                        <p class="text-[11px] text-slate-400">Prof: {{ subj.instructor }}</p>
+                    </div>
+                    <span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">Target: {{ subj.target_grade }}</span>
+                </div>
+
+                <div class="mt-4">
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-400 font-medium">Syllabus Progress</span>
+                        <span class="text-white font-extrabold" id="subj-val-{{ subj.id }}">{{ subj.progress_pct }}%</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="{{ subj.progress_pct }}" class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500" onchange="updateSubjectProgress({{ subj.id }}, this.value)" oninput="document.getElementById('subj-val-{{ subj.id }}').textContent = this.value + '%'">
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Full Study Tasks Manager -->
+    <div class="bg-[#111827] border border-[#1e293b] rounded-3xl p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+                <h2 class="text-base font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-tasks text-emerald-400"></i>
+                    <span>All Study Objectives & Tasks ({{ tasks|length }})</span>
+                </h2>
+                <p class="text-xs text-slate-400">Stay organized with prioritized homework, prep tasks, and research milestones</p>
+            </div>
+            <!-- Filter Pills -->
+            <div class="flex items-center space-x-2 text-xs">
+                <button onclick="filterTasks('all')" class="task-filter-btn px-3 py-1 rounded-xl bg-emerald-600 text-white font-semibold">All</button>
+                <button onclick="filterTasks('active')" class="task-filter-btn px-3 py-1 rounded-xl bg-slate-800 text-slate-300 hover:text-white">Active</button>
+                <button onclick="filterTasks('completed')" class="task-filter-btn px-3 py-1 rounded-xl bg-slate-800 text-slate-300 hover:text-white">Done</button>
+            </div>
+        </div>
+
+        <!-- Task Items -->
+        <div class="space-y-2.5" id="studyTasksContainer">
+            {% for task in tasks %}
+            <div class="task-card flex items-center justify-between p-3.5 rounded-2xl bg-[#162032] border border-[#233352] hover:border-slate-600 transition {% if task.completed == 1 %}opacity-50 line-through{% endif %}" data-status="{% if task.completed == 1 %}completed{% else %}active{% endif %}" id="task-card-{{ task.id }}">
+                <div class="flex items-center space-x-3">
+                    <input type="checkbox" onchange="toggleStudyTask({{ task.id }})" {% if task.completed == 1 %}checked{% endif %} class="w-4 h-4 rounded border-slate-700 text-emerald-600 focus:ring-emerald-500 cursor-pointer bg-slate-800">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-200">{{ task.title }}</p>
+                        <div class="flex items-center space-x-2 mt-1">
+                            <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">{{ task.subject }}</span>
+                            <span class="text-[11px] text-slate-400"><i class="fa-regular fa-clock text-[10px]"></i> {{ task.estimated_minutes }} mins</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <div class="text-right">
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full {% if task.priority == 'High' %}bg-rose-500/20 text-rose-300 border border-rose-500/30{% elif task.priority == 'Medium' %}bg-amber-500/20 text-amber-300 border border-amber-500/30{% else %}bg-emerald-500/20 text-emerald-300 border border-emerald-500/30{% endif %}">
+                            {{ task.priority }}
+                        </span>
+                        <p class="text-[11px] text-slate-400 mt-1">Due: {{ task.due_date }}</p>
+                    </div>
+                    <button onclick="deleteTask({{ task.id }})" class="text-slate-500 hover:text-rose-400 p-2 rounded-lg transition" title="Delete Task">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Recent Study Sessions Table -->
+    <div class="bg-[#111827] border border-[#1e293b] rounded-3xl p-6 shadow-sm">
+        <h3 class="text-sm font-bold text-white mb-3 flex items-center space-x-2">
+            <i class="fa-solid fa-history text-slate-400"></i>
+            <span>Recent Completed Study Logs</span>
+        </h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-300">
+                <thead class="bg-[#162032] text-slate-400 uppercase font-semibold text-[10px] tracking-wider">
+                    <tr>
+                        <th class="p-3 rounded-l-xl">Date</th>
+                        <th class="p-3">Subject</th>
+                        <th class="p-3">Duration</th>
+                        <th class="p-3">Type</th>
+                        <th class="p-3 rounded-r-xl">Notes</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#1e293b]">
+                    {% for log in recent_logs %}
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="p-3 font-mono text-slate-400">{{ log.log_date }}</td>
+                        <td class="p-3 font-semibold text-white">{{ log.subject }}</td>
+                        <td class="p-3 font-bold text-emerald-400">{{ log.duration_minutes }} mins</td>
+                        <td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">{{ log.session_type }}</span></td>
+                        <td class="p-3 text-slate-400 max-w-xs truncate">{{ log.notes or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Add Subject Modal -->
+<div id="addSubjectModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm hidden">
+    <div class="bg-[#131d33] border border-[#233352] w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
+        <button onclick="closeModal('addSubjectModal')" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+            <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+        <h3 class="text-base font-bold text-white mb-1 flex items-center space-x-2">
+            <i class="fa-solid fa-book-medical text-indigo-400"></i>
+            <span>Add New Course Subject</span>
+        </h3>
+        <p class="text-xs text-slate-400 mb-4">Enroll a new subject to track syllabus coverage and study hours.</p>
+
+        <form id="addSubjectForm" class="space-y-3">
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Subject Name *</label>
+                <input type="text" id="subjName" required placeholder="e.g. Distributed Computing" class="w-full bg-[#0b0f19] border border-[#26334d] rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Subject Code</label>
+                    <input type="text" id="subjCode" placeholder="CS-401" class="w-full bg-[#0b0f19] border border-[#26334d] rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Target Grade</label>
+                    <input type="text" id="subjGrade" placeholder="A+" value="A" class="w-full bg-[#0b0f19] border border-[#26334d] rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Instructor / Professor</label>
+                <input type="text" id="subjInstructor" placeholder="Prof. Jane Doe" class="w-full bg-[#0b0f19] border border-[#26334d] rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+            <div class="flex justify-end space-x-3 pt-3">
+                <button type="button" onclick="closeModal('addSubjectModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white bg-slate-800">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-md">Add Subject</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/timer.js') }}"></script>
+<script>
+    // Filter tasks tab
+    function filterTasks(type) {
+        document.querySelectorAll('.task-filter-btn').forEach(b => {
+            b.classList.remove('bg-emerald-600', 'text-white', 'font-semibold');
+            b.classList.add('bg-slate-800', 'text-slate-300');
+        });
+        event.target.classList.remove('bg-slate-800', 'text-slate-300');
+        event.target.classList.add('bg-emerald-600', 'text-white', 'font-semibold');
+
+        const cards = document.querySelectorAll('.task-card');
+        cards.forEach(card => {
+            const status = card.getAttribute('data-status');
+            if (type === 'all') {
+                card.style.display = 'flex';
+            } else if (type === status) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+
+    // Toggle Study Task
+    async function toggleStudyTask(taskId) {
+        try {
+            const res = await fetch(`/api/tasks/${taskId}/toggle`, { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                const card = document.getElementById(`task-card-${taskId}`);
+                if (data.completed === 1) {
+                    card.classList.add('opacity-50', 'line-through');
+                    card.setAttribute('data-status', 'completed');
+                    showToast('Task completed! Keep the momentum! ⭐', 'success');
+                } else {
+                    card.classList.remove('opacity-50', 'line-through');
+                    card.setAttribute('data-status', 'active');
+                }
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Error toggling task', 'error');
+        }
+    }
+
+    // Delete Task
+    async function deleteTask(taskId) {
+        if (!confirm('Are you sure you want to delete this task?')) return;
+        try {
+            const res = await fetch(`/api/tasks/${taskId}/delete`, { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById(`task-card-${taskId}`).remove();
+                showToast('Task deleted.', 'info');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Error deleting task', 'error');
+        }
+    }
+
+    // Update Syllabus Progress Slider
+    async function updateSubjectProgress(subjId, progressVal) {
+        try {
+            const res = await fetch(`/api/subjects/${subjId}/progress`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ progress_pct: progressVal })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(`Syllabus updated to ${progressVal}%`, 'success');
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    // Add Subject Form
+    document.getElementById('addSubjectForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const name = document.getElementById('subjName').value;
+        const code = document.getElementById('subjCode').value;
+        const instructor = document.getElementById('subjInstructor').value;
+        const target_grade = document.getElementById('subjGrade').value;
+
+        try {
+            const res = await fetch('/api/subjects', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, code, instructor, target_grade })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast('New subject added! 📚', 'success');
+                setTimeout(() => window.location.reload(), 600);
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Error adding subject', 'error');
+        }
+    });
+</script>
+{% endblock %}

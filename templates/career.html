@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+
+{% block title %}AI Career Compass - EduPulse AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center space-x-2 text-xs font-semibold text-indigo-400 uppercase tracking-wider mb-1">
+                <i class="fa-solid fa-compass"></i>
+                <span>Career Intelligence Engine</span>
+            </div>
+            <h1 class="text-2xl lg:text-3xl font-extrabold text-white">AI Career Compass & Skills Gap Analysis</h1>
+            <p class="text-sm text-slate-400">Discover your ideal career path, benchmark your market readiness, and close critical skill gaps.</p>
+        </div>
+        <button onclick="toggleAssessmentForm()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 flex items-center space-x-2 transition self-start md:self-auto">
+            <i class="fa-solid fa-sliders"></i>
+            <span id="assessmentBtnText">Retake AI Career Assessment</span>
+        </button>
+    </div>
+
+    <!-- Assessment Form Section (Collapsible) -->
+    <div id="assessmentSection" class="hidden bg-[#111827] border border-indigo-500/30 rounded-3xl p-6 lg:p-8 shadow-2xl relative">
+        <h2 class="text-lg font-bold text-white mb-2 flex items-center space-x-2">
+            <i class="fa-solid fa-brain text-indigo-400"></i>
+            <span>Interactive AI Student Career Evaluation</span>
+        </h2>
+        <p class="text-xs text-slate-400 mb-6">Select your current capabilities, passions, and preferences. Our multi-factor algorithm will compute your optimal career alignment.</p>
+
+        <form id="careerAssessmentForm" class="space-y-6">
+            <!-- 1. Technical & Practical Skills -->
+            <div>
+                <label class="block text-xs font-bold text-slate-200 uppercase tracking-wide mb-2">1. Select Your Current Skills & Familiar Tools</label>
+                <div class="flex flex-wrap gap-2" id="skillPills">
+                    {% set skill_options = ["Python", "JavaScript", "TypeScript", "SQL", "C++", "Java", "Machine Learning", "PyTorch", "React", "Docker", "Linux", "Data Structures", "Statistics", "AWS / Cloud", "Cybersecurity", "UI/UX Design", "Git", "Problem Solving"] %}
+                    {% for s in skill_options %}
+                    <label class="cursor-pointer">
+                        <input type="checkbox" name="skills" value="{{ s }}" class="hidden peer" {% if s in profile.skills %}checked{% endif %}>
+                        <span class="inline-block px-3.5 py-1.5 rounded-xl text-xs font-medium border border-slate-700 bg-slate-800 text-slate-300 peer-checked:bg-indigo-600 peer-checked:border-indigo-400 peer-checked:text-white transition shadow-sm hover:border-slate-500">
+                            {{ s }}
+                        </span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 2. Academic & Industry Interests -->
+            <div>
+                <label class="block text-xs font-bold text-slate-200 uppercase tracking-wide mb-2">2. What Excites You the Most?</label>
+                <div class="flex flex-wrap gap-2" id="interestPills">
+                    {% set interest_options = ["Artificial Intelligence", "Machine Learning", "Web Development", "Building Apps", "Cloud Computing", "Cybersecurity", "Data Analytics", "Product Management", "Robotics", "Systems & Networking"] %}
+                    {% for i in interest_options %}
+                    <label class="cursor-pointer">
+                        <input type="checkbox" name="interests" value="{{ i }}" class="hidden peer" {% if loop.index in [1, 2, 4] %}checked{% endif %}>
+                        <span class="inline-block px-3.5 py-1.5 rounded-xl text-xs font-medium border border-slate-700 bg-slate-800 text-slate-300 peer-checked:bg-purple-600 peer-checked:border-purple-400 peer-checked:text-white transition shadow-sm hover:border-slate-500">
+                            {{ i }}
+                        </span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 3. Sliders: Coding & Math comfort -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#162032] p-5 rounded-2xl border border-[#233352]">
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-bold text-slate-200">Coding & Building Comfort (1 - 10)</label>
+                        <span class="text-xs font-extrabold text-indigo-400" id="codingVal">8 / 10</span>
+                    </div>
+                    <input type="range" min="1" max="10" value="8" id="codingComfort" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-500" oninput="document.getElementById('codingVal').textContent = this.value + ' / 10'">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                        <span>Beginner</span>
+                        <span>Proficient</span>
+                        <span>Advanced</span>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-bold text-slate-200">Math & Analytical Comfort (1 - 10)</label>
+                        <span class="text-xs font-extrabold text-purple-400" id="mathVal">8 / 10</span>
+                    </div>
+                    <input type="range" min="1" max="10" value="8" id="mathComfort" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-purple-500" oninput="document.getElementById('mathVal').textContent = this.value + ' / 10'">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                        <span>Basic Algebra</span>
+                        <span>Statistics & Calculus</span>
+                        <span>High-level Math</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Work Style -->
+            <div>
+                <label class="block text-xs font-bold text-slate-200 uppercase tracking-wide mb-2">3. Primary Work Persona</label>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="work_style" value="Problem Solver" class="hidden peer" checked>
+                        <div class="p-3 rounded-xl border border-slate-700 bg-slate-800 text-center peer-checked:border-indigo-500 peer-checked:bg-indigo-600/20 text-slate-300 peer-checked:text-white transition">
+                            <i class="fa-solid fa-puzzle-piece mb-1 text-base text-indigo-400"></i>
+                            <div class="text-xs font-bold">Problem Solver</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">Algorithms & Logic</div>
+                        </div>
+                    </label>
+
+                    <label class="cursor-pointer">
+                        <input type="radio" name="work_style" value="Builder / Maker" class="hidden peer">
+                        <div class="p-3 rounded-xl border border-slate-700 bg-slate-800 text-center peer-checked:border-indigo-500 peer-checked:bg-indigo-600/20 text-slate-300 peer-checked:text-white transition">
+                            <i class="fa-solid fa-code mb-1 text-base text-purple-400"></i>
+                            <div class="text-xs font-bold">Builder / Maker</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">Products & Systems</div>
+                        </div>
+                    </label>
+
+                    <label class="cursor-pointer">
+                        <input type="radio" name="work_style" value="Data Explorer" class="hidden peer">
+                        <div class="p-3 rounded-xl border border-slate-700 bg-slate-800 text-center peer-checked:border-indigo-500 peer-checked:bg-indigo-600/20 text-slate-300 peer-checked:text-white transition">
+                            <i class="fa-solid fa-chart-line mb-1 text-base text-emerald-400"></i>
+                            <div class="text-xs font-bold">Data Explorer</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">Patterns & Science</div>
+                        </div>
+                    </label>
+
+                    <label class="cursor-pointer">
+                        <input type="radio" name="work_style" value="Leader / Strategist" class="hidden peer">
+                        <div class="p-3 rounded-xl border border-slate-700 bg-slate-800 text-center peer-checked:border-indigo-500 peer-checked:bg-indigo-600/20 text-slate-300 peer-checked:text-white transition">
+                            <i class="fa-solid fa-chess mb-1 text-base text-amber-400"></i>
+                            <div class="text-xs font-bold">Strategist</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">Product & Vision</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-3 pt-2">
+                <button type="button" onclick="toggleAssessmentForm()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white bg-slate-800">Cancel</button>
+                <button type="submit" id="submitAssessmentBtn" class="px-6 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 shadow-lg shadow-indigo-600/30 flex items-center space-x-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Generate AI Career Recommendations</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Career Recommendations Container -->
+    <div id="careerResultsContainer" class="space-y-6">
+        {% for match in careers %}
+        {% set profile_info = match.profile %}
+        <div class="bg-[#111827] border border-[#1e293b] rounded-3xl p-6 lg:p-8 hover:border-slate-600 transition shadow-lg relative overflow-hidden">
+            <!-- Top Match Banner if 1st -->
+            {% if loop.index == 1 %}
+            <div class="absolute top-0 right-0 bg-gradient-to-l from-indigo-600 to-purple-600 text-white text-[11px] font-extrabold uppercase tracking-wider px-4 py-1 rounded-bl-2xl shadow">
+                ⭐ Top Recommended Match
+            </div>
+            {% endif %}
+
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+                <div class="flex items-start space-x-4">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center text-2xl flex-shrink-0">
+                        <i class="fa-solid fa-{{ profile_info.icon }}"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-3">
+                            <h2 class="text-xl font-bold text-white">{{ profile_info.title }}</h2>
+                            <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">{{ profile_info.category }}</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">{{ profile_info.description }}</p>
+                    </div>
+                </div>
+
+                <!-- Match Score Badge -->
+                <div class="flex items-center space-x-4">
+                    <div class="text-right">
+                        <span class="text-xs text-slate-400">Match Compatibility</span>
+                        <div class="text-2xl font-extrabold text-indigo-400">{{ match.match_percentage }}%</div>
+                    </div>
+                    <div class="w-16 h-16 relative flex items-center justify-center">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                            <path class="text-slate-800" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <path class="text-indigo-500" stroke-width="3" stroke-dasharray="{{ match.match_percentage }}, 100" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Market Metrics Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                <div class="bg-[#162032] p-3.5 rounded-2xl border border-[#233352]">
+                    <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Salary Bracket</span>
+                    <p class="text-sm font-extrabold text-emerald-400 mt-1">{{ profile_info.salary_range }}</p>
+                </div>
+                <div class="bg-[#162032] p-3.5 rounded-2xl border border-[#233352]">
+                    <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Industry Demand</span>
+                    <p class="text-sm font-extrabold text-brand-300 mt-1">{{ profile_info.growth_outlook }}</p>
+                </div>
+                <div class="bg-[#162032] p-3.5 rounded-2xl border border-[#233352]">
+                    <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Top Certification</span>
+                    <p class="text-xs font-semibold text-slate-200 mt-1 truncate">{{ profile_info.recommended_certs[0] }}</p>
+                </div>
+            </div>
+
+            <!-- Skills Gap Matrix -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <!-- Matched Skills -->
+                <div class="bg-[#131d33] p-4 rounded-2xl border border-[#233352]">
+                    <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wide flex items-center space-x-2 mb-2">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Skills You Currently Have ({{ match.matched_skills|length }})</span>
+                    </h4>
+                    <div class="flex flex-wrap gap-1.5">
+                        {% for s in match.matched_skills %}
+                        <span class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-medium">
+                            ✓ {{ s }}
+                        </span>
+                        {% else %}
+                        <span class="text-xs text-slate-400">Add your skills in the assessment above.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Missing Skills to Learn -->
+                <div class="bg-[#131d33] p-4 rounded-2xl border border-[#233352]">
+                    <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wide flex items-center space-x-2 mb-2">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <span>Skills Gap to Close (Priority Focus)</span>
+                    </h4>
+                    <div class="flex flex-wrap gap-1.5">
+                        {% for s in match.missing_skills %}
+                        <span class="text-xs px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/20 font-medium flex items-center space-x-1">
+                            <span>+ {{ s }}</span>
+                        </span>
+                        {% else %}
+                        <span class="text-xs text-emerald-400">All core skills acquired! Ready for senior projects.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Roadmap Milestones Accordion -->
+            <div class="border-t border-[#1e293b] pt-4">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Step-by-Step Learning Progression</span>
+                    <button onclick="enrollRoadmap('{{ profile_info.id }}')" class="px-3.5 py-1.5 rounded-xl bg-brand-600/20 hover:bg-brand-600 text-brand-300 hover:text-white text-xs font-semibold border border-brand-500/30 transition flex items-center space-x-1.5">
+                        <i class="fa-solid fa-plus-circle"></i>
+                        <span>Add Milestones to My Study Plan</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {% for step in profile_info.roadmap %}
+                    <div class="p-3.5 rounded-xl bg-[#162032] border border-[#233352]">
+                        <span class="text-[10px] font-extrabold text-indigo-400 uppercase">{{ step.step }}</span>
+                        <p class="text-xs text-slate-300 mt-1 leading-relaxed">{{ step.desc }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleAssessmentForm() {
+        const formSec = document.getElementById('assessmentSection');
+        const btnText = document.getElementById('assessmentBtnText');
+        if (formSec.classList.contains('hidden')) {
+            formSec.classList.remove('hidden');
+            formSec.scrollIntoView({ behavior: 'smooth' });
+            btnText.textContent = "Close Assessment Form";
+        } else {
+            formSec.classList.add('hidden');
+            btnText.textContent = "Retake AI Career Assessment";
+        }
+    }
+
+    // Submit Career Assessment Form
+    document.getElementById('careerAssessmentForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const submitBtn = document.getElementById('submitAssessmentBtn');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Analyzing Profiles...</span>';
+
+        const formData = new FormData(this);
+        const skills = formData.getAll('skills');
+        const interests = formData.getAll('interests');
+        const work_style = formData.get('work_style');
+        const coding_comfort = document.getElementById('codingComfort').value;
+        const math_comfort = document.getElementById('mathComfort').value;
+
+        try {
+            const res = await fetch('/api/career/assess', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    skills,
+                    interests,
+                    work_style,
+                    coding_comfort,
+                    math_comfort
+                })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast('Career analysis updated successfully! 🚀', 'success');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 800);
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Failed to evaluate assessment.', 'error');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> <span>Generate AI Career Recommendations</span>';
+        }
+    });
+
+    // Auto-Enroll Roadmap to Study Tasks
+    async function enrollRoadmap(careerId) {
+        try {
+            const res = await fetch('/api/roadmaps/enroll', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ career_id: careerId })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(`Enrolled! ${data.imported_count} roadmap milestones added to your Study Planner.`, 'success');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Error importing roadmap.', 'error');
+        }
+    }
+</script>
+{% endblock %}

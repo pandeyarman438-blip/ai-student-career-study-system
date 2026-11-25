@@ -1,0 +1,413 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AI-Powered Student Career Study System{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Presentation Banner (Slide 1 & 8) -->
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0c2621] via-[#0f342d] to-[#081e1a] border border-[#1b4d42] p-6 lg:p-8 shadow-2xl">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center space-x-2 text-xs font-bold text-gold-400 uppercase tracking-widest mb-1.5">
+                    <span class="w-2 h-2 rounded-full bg-gold-400 animate-pulse"></span>
+                    <span>Student Performance & AI Learning Dashboard</span>
+                </div>
+                <h1 class="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
+                    Welcome, {{ profile.full_name }}! 👋
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                    Major: <strong class="text-white">{{ profile.major }}</strong> | Target Role: <strong class="text-gold-400">{{ profile.target_career }}</strong> | Marks/GPA: <strong class="text-forest-400">{{ profile.gpa }} CGPA ({{ profile.marks_percentage }}%)</strong>
+                </p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <a href="{{ url_for('roadmap_page') }}" class="px-4 py-2.5 rounded-xl bg-forest-600 hover:bg-forest-500 text-white text-xs font-bold shadow-lg shadow-forest-900/40 flex items-center space-x-2 transition">
+                    <i class="fa-solid fa-calendar-week"></i>
+                    <span>Week-Wise Roadmap</span>
+                </a>
+                <a href="{{ url_for('careers_page') }}" class="px-4 py-2.5 rounded-xl bg-[#0f2e28] hover:bg-[#16433b] text-slate-200 text-xs font-bold border border-[#1f5449] flex items-center space-x-2 transition">
+                    <i class="fa-solid fa-compass text-gold-400"></i>
+                    <span>Career Match Engine</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exact Slide 8 Top Metrics Row + Future Job Security (5 Cards) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        
+        <!-- 1. Career Match (Slide 8 exact match) -->
+        <div class="bg-[#0c2621] border border-[#1a493f] p-4 rounded-2xl relative overflow-hidden group hover:border-gold-500/50 transition">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Career Match</span>
+                <div class="w-7 h-7 rounded-lg bg-gold-500/10 text-gold-400 flex items-center justify-center text-xs font-bold">
+                    <i class="fa-solid fa-bullseye"></i>
+                </div>
+            </div>
+            <div class="mt-2 flex items-baseline space-x-2">
+                <span class="text-2xl font-extrabold text-gold-400">{{ profile.career_match_pct }}%</span>
+                <span class="text-[11px] font-semibold text-emerald-400">Optimal Match</span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1 truncate">{{ profile.target_career }}</p>
+        </div>
+
+        <!-- 2. Skill Gaps (Slide 8 exact match) -->
+        <div class="bg-[#0c2621] border border-[#1a493f] p-4 rounded-2xl relative overflow-hidden group hover:border-amber-500/50 transition">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Skill Gaps</span>
+                <div class="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center text-xs font-bold">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+            </div>
+            <div class="mt-2 flex items-baseline space-x-2">
+                <span class="text-2xl font-extrabold text-amber-400">{{ profile.skill_gaps_count }}</span>
+                <span class="text-[11px] text-slate-400">Skills to close</span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">Targeted in Roadmap</p>
+        </div>
+
+        <!-- 3. Future Job Security & AI Resilience Index -->
+        <div class="bg-[#0c2621] border border-[#1a493f] p-4 rounded-2xl relative overflow-hidden group hover:border-forest-500/50 transition">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Job Security</span>
+                <div class="w-7 h-7 rounded-lg bg-forest-500/10 text-forest-400 flex items-center justify-center text-xs font-bold">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+            </div>
+            <div class="mt-2 flex items-baseline space-x-2">
+                <span class="text-2xl font-extrabold text-forest-400">{{ profile.job_security_score }}/100</span>
+                <span class="text-[11px] font-semibold text-emerald-400">AI Resilient</span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">High Future Proofing</p>
+        </div>
+
+        <!-- 4. Study Streak -->
+        <div class="bg-[#0c2621] border border-[#1a493f] p-4 rounded-2xl relative overflow-hidden group hover:border-orange-500/50 transition">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Study Streak</span>
+                <div class="w-7 h-7 rounded-lg bg-orange-500/10 text-orange-400 flex items-center justify-center text-xs font-bold">
+                    🔥
+                </div>
+            </div>
+            <div class="mt-2 flex items-baseline space-x-2">
+                <span class="text-2xl font-extrabold text-white">{{ profile.study_streak }}</span>
+                <span class="text-[11px] font-semibold text-orange-400">Days</span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">High consistency</p>
+        </div>
+
+        <!-- 5. Weekly Hours Progress -->
+        <div class="bg-[#0c2621] border border-[#1a493f] p-4 rounded-2xl relative overflow-hidden group hover:border-teal-500/50 transition">
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Focus Hours</span>
+                <div class="w-7 h-7 rounded-lg bg-teal-500/10 text-teal-400 flex items-center justify-center text-xs font-bold">
+                    <i class="fa-solid fa-clock"></i>
+                </div>
+            </div>
+            <div class="mt-2 flex items-baseline space-x-2">
+                <span class="text-2xl font-extrabold text-white">{{ weekly_hours }}</span>
+                <span class="text-[11px] text-slate-400">/ {{ profile.weekly_goal_hours }}h</span>
+            </div>
+            <div class="w-full bg-[#081e1a] h-1.5 rounded-full mt-2 overflow-hidden">
+                <div class="bg-forest-500 h-full rounded-full" style="width: min({{ (weekly_hours / profile.weekly_goal_hours * 100)|round }}, 100)%"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Charts Row: Slide 8 Skill Levels (%) Bar Chart + 7-Day Study Trend -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Skill Levels (%) Bar Chart (Slide 8 Exact Feature) -->
+        <div class="lg:col-span-6 bg-[#0c2621] border border-[#1a493f] rounded-3xl p-6 shadow-sm flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center space-x-2">
+                            <i class="fa-solid fa-chart-simple text-gold-400"></i>
+                            <span>Skill Levels (%)</span>
+                        </h3>
+                        <p class="text-xs text-slate-400">Current technical proficiency across core disciplines</p>
+                    </div>
+                    <span class="text-[11px] px-2.5 py-1 rounded-full bg-forest-500/20 text-forest-300 font-bold border border-forest-500/30">
+                        Live Assessment
+                    </span>
+                </div>
+            </div>
+            <div class="h-60 relative my-2">
+                <canvas id="skillLevelsChart"></canvas>
+            </div>
+            <div class="text-[11px] text-slate-400 border-t border-[#163f37] pt-3 flex justify-between">
+                <span>Evaluated from profile & projects</span>
+                <a href="{{ url_for('careers_page') }}" class="text-gold-400 hover:underline font-bold">Analyze Gaps &rarr;</a>
+            </div>
+        </div>
+
+        <!-- 7-Day Study Hours Trend -->
+        <div class="lg:col-span-6 bg-[#0c2621] border border-[#1a493f] rounded-3xl p-6 shadow-sm flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center space-x-2">
+                            <i class="fa-solid fa-chart-line text-forest-400"></i>
+                            <span>7-Day Study Hours Trend</span>
+                        </h3>
+                        <p class="text-xs text-slate-400">Logged focus hours vs daily target average</p>
+                    </div>
+                    <a href="{{ url_for('progress_page') }}" class="text-xs font-bold text-forest-400 hover:text-forest-300">Pomodoro Hub &rarr;</a>
+                </div>
+            </div>
+            <div class="h-60 relative my-2">
+                <canvas id="studyTrendChart"></canvas>
+            </div>
+            <div class="text-[11px] text-slate-400 border-t border-[#163f37] pt-3 flex justify-between">
+                <span>Weekly Total: <strong class="text-white">{{ weekly_hours }} Hours</strong></span>
+                <span class="text-forest-400 font-semibold">Streak on track</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Active Weekly Roadmap Preview & Urgent Tasks -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Week-Wise Roadmap Snapshot (Slide 3 & 7) -->
+        <div class="lg:col-span-7 bg-[#0c2621] border border-[#1a493f] rounded-3xl p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-white flex items-center space-x-2">
+                        <i class="fa-solid fa-calendar-week text-gold-400"></i>
+                        <span>Week-Wise Personalized Roadmap Snapshot</span>
+                    </h3>
+                    <p class="text-xs text-slate-400">Step-by-step milestones to close your 4 skill gaps</p>
+                </div>
+                <a href="{{ url_for('roadmap_page') }}" class="text-xs font-bold text-gold-400 hover:underline">View All Weeks &rarr;</a>
+            </div>
+
+            <div class="space-y-3">
+                {% for w in upcoming_weeks %}
+                <div class="p-3.5 rounded-2xl bg-[#081e1a] border border-[#18463c] flex items-start justify-between gap-3">
+                    <div class="flex items-start space-x-3">
+                        <div class="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-extrabold {% if w.completed == 1 %}bg-forest-500/20 text-forest-300 border border-forest-500/40{% else %}bg-gold-500/20 text-gold-300 border border-gold-500/40{% endif %} flex-shrink-0">
+                            W{{ w.week_number }}
+                        </div>
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <h4 class="text-xs font-bold text-white">{{ w.week_title }}</h4>
+                                <span class="text-[10px] px-2 py-0.5 rounded bg-[#0c2621] text-slate-300 border border-[#1a493f]">{{ w.phase_name }}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">{{ w.description }}</p>
+                        </div>
+                    </div>
+                    <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full flex-shrink-0 {% if w.completed == 1 %}bg-forest-500/20 text-forest-300 border border-forest-500/30{% else %}bg-[#0c2621] text-slate-400 border border-[#1a493f]{% endif %}">
+                        {% if w.completed == 1 %}Completed{% else %}Active{% endif %}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Urgent Study Tasks -->
+        <div class="lg:col-span-5 bg-[#0c2621] border border-[#1a493f] rounded-3xl p-6 shadow-sm flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center space-x-2">
+                            <i class="fa-solid fa-list-check text-forest-400"></i>
+                            <span>Urgent Academic Tasks</span>
+                        </h3>
+                        <p class="text-xs text-slate-400">Check off items as you finish</p>
+                    </div>
+                    <button onclick="openModal('quickTaskModal')" class="text-xs font-bold text-gold-400 hover:text-gold-300 flex items-center space-x-1">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Add</span>
+                    </button>
+                </div>
+
+                <div class="space-y-2.5">
+                    {% for task in pending_tasks %}
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-[#081e1a] border border-[#18463c]" id="task-{{ task.id }}">
+                        <div class="flex items-center space-x-2.5">
+                            <input type="checkbox" onchange="toggleTask({{ task.id }})" class="w-4 h-4 rounded border-slate-700 text-forest-600 focus:ring-forest-500 bg-[#061714]">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-200">{{ task.title }}</p>
+                                <span class="text-[10px] text-slate-400">{{ task.subject }} • {{ task.estimated_minutes }}m</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded {% if task.priority == 'High' %}bg-rose-500/20 text-rose-300{% else %}bg-amber-500/20 text-amber-300{% endif %}">
+                            {{ task.priority }}
+                        </span>
+                    </div>
+                    {% else %}
+                    <p class="text-xs text-slate-400 text-center py-6">No pending urgent tasks.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-[#163f37] flex justify-between items-center text-xs">
+                <span class="text-slate-400">{{ pending_tasks|length }} pending</span>
+                <a href="{{ url_for('progress_page') }}" class="text-forest-400 hover:underline font-bold">Open Full Planner &rarr;</a>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Enrolled Subjects Mastery Bar -->
+    <div class="bg-[#0c2621] border border-[#1a493f] rounded-3xl p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h3 class="text-base font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-graduation-cap text-gold-400"></i>
+                    <span>Semester Coursework & Syllabus Coverage</span>
+                </h3>
+                <p class="text-xs text-slate-400">Real-time completion percentage for enrolled subjects</p>
+            </div>
+            <a href="{{ url_for('progress_page') }}" class="text-xs font-bold text-forest-400 hover:underline">Manage &rarr;</a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3">
+            {% for subj in subjects %}
+            <div class="p-3.5 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                <span class="text-[10px] font-bold text-gold-400 uppercase tracking-wider">{{ subj.code }}</span>
+                <h4 class="text-xs font-bold text-white truncate mt-0.5">{{ subj.name }}</h4>
+                <div class="flex justify-between text-[11px] mt-2 text-slate-300">
+                    <span>Mastery</span>
+                    <strong class="text-forest-400">{{ subj.progress_pct }}%</strong>
+                </div>
+                <div class="w-full bg-[#061714] h-1.5 rounded-full mt-1.5 overflow-hidden">
+                    <div class="bg-forest-500 h-full rounded-full" style="width: {{ subj.progress_pct }}%"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 1. Skill Levels (%) Bar Chart (Slide 8 Screenshot Replica)
+    const skillNames = {{ skill_names|safe }};
+    const skillValues = {{ skill_values|safe }};
+
+    const ctxSkill = document.getElementById('skillLevelsChart').getContext('2d');
+    new Chart(ctxSkill, {
+        type: 'bar',
+        data: {
+            labels: skillNames,
+            datasets: [{
+                label: 'Skill Level (%)',
+                data: skillValues,
+                backgroundColor: [
+                    '#10b981',
+                    '#059669',
+                    '#f59e0b',
+                    '#d97706',
+                    '#14b8a6'
+                ],
+                borderRadius: 8,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#0a211d',
+                    titleColor: '#fff',
+                    bodyColor: '#cbd5e1',
+                    borderColor: '#1a493f',
+                    borderWidth: 1
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8', font: { size: 10 } }
+                },
+                y: {
+                    min: 0,
+                    max: 100,
+                    grid: { color: 'rgba(26, 73, 63, 0.4)' },
+                    ticks: { color: '#94a3b8', font: { size: 10 }, stepSize: 20 }
+                }
+            }
+        }
+    });
+
+    // 2. Study Trend Chart
+    const dailyLabels = {{ daily_labels|safe }};
+    const dailyStudyHours = {{ daily_study_hours|safe }};
+    const dailyTargetHours = {{ daily_target_hours|safe }};
+
+    const ctxTrend = document.getElementById('studyTrendChart').getContext('2d');
+    new Chart(ctxTrend, {
+        type: 'bar',
+        data: {
+            labels: dailyLabels,
+            datasets: [
+                {
+                    label: 'Actual Hours',
+                    data: dailyStudyHours,
+                    backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                    borderRadius: 8
+                },
+                {
+                    label: 'Daily Target',
+                    data: dailyTargetHours,
+                    type: 'line',
+                    borderColor: '#f59e0b',
+                    borderDash: [5, 5],
+                    borderWidth: 2,
+                    pointRadius: 3,
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#0a211d',
+                    borderColor: '#1a493f',
+                    borderWidth: 1
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#94a3b8', font: { size: 10 } }
+                },
+                y: {
+                    min: 0,
+                    grid: { color: 'rgba(26, 73, 63, 0.4)' },
+                    ticks: { color: '#94a3b8', font: { size: 10 }, stepSize: 1 }
+                }
+            }
+        }
+    });
+
+    // Quick Task Toggle
+    async function toggleTask(taskId) {
+        try {
+            const res = await fetch(`/api/tasks/${taskId}/toggle`, { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                const el = document.getElementById(`task-${taskId}`);
+                if (el) {
+                    el.classList.add('opacity-40', 'line-through');
+                    showToast('Task marked complete! 🌟', 'success');
+                    setTimeout(() => el.remove(), 700);
+                }
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+</script>
+{% endblock %}

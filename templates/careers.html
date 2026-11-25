@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+
+{% block title %}Tech Industry Careers & Future Job Security - AI-Powered Student Career Study System{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header Section (Slide 6 & 7: Feature 1 & 2) -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center space-x-2 text-xs font-bold text-gold-400 uppercase tracking-widest mb-1">
+                <i class="fa-solid fa-compass"></i>
+                <span>Tech Industry Tracks, ML Matching & Future Job Security</span>
+            </div>
+            <h1 class="text-2xl lg:text-3xl font-extrabold text-white">Tech Industry Careers & Skill Gaps</h1>
+            <p class="text-xs sm:text-sm text-slate-400">Covers all 10 high-growth sectors with AI resilience ratings, FAANG demand, salaries, and personalized skill gap closure.</p>
+        </div>
+        <div class="flex items-center space-x-3 self-start md:self-auto">
+            <button onclick="toggleAssessmentForm()" class="px-4 py-2.5 rounded-xl bg-forest-600 hover:bg-forest-500 text-white text-xs font-bold shadow-lg shadow-forest-900/40 flex items-center space-x-2 transition">
+                <i class="fa-solid fa-sliders"></i>
+                <span id="assessmentBtnText">Re-calculate Matches</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Future Job Security Banner (Google-Style Intelligence Widget) -->
+    <div class="bg-gradient-to-r from-[#0c2621] via-[#0f342d] to-[#081e1a] border border-[#1b4d42] rounded-3xl p-6 shadow-xl">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-8">
+                <div class="flex items-center space-x-2 mb-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-forest-500/20 text-forest-300 border border-forest-500/30 text-[11px] font-bold uppercase tracking-wider">
+                        <i class="fa-solid fa-shield-halved mr-1"></i> AI Automation Resilience Index
+                    </span>
+                    <span class="text-xs text-slate-400">• Updated for 2026-2030 Tech Market</span>
+                </div>
+                <h2 class="text-xl font-bold text-white">Your Technical Skill Security: <span class="text-gold-400">{{ job_security.job_security_score }}/100 ({{ job_security.resilience_tier }})</span></h2>
+                <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">{{ job_security.summary }}</p>
+                <div class="mt-4 flex flex-wrap gap-4 text-xs font-semibold text-slate-300">
+                    <span class="flex items-center space-x-1.5"><i class="fa-solid fa-check text-forest-400"></i><span>Systems & Cloud: <strong>{{ job_security.systems_mastery }} skills</strong></span></span>
+                    <span class="flex items-center space-x-1.5"><i class="fa-solid fa-check text-gold-400"></i><span>AI & Data: <strong>{{ job_security.ai_data_mastery }} skills</strong></span></span>
+                    <span class="flex items-center space-x-1.5"><i class="fa-solid fa-check text-teal-400"></i><span>Architecture: <strong>{{ job_security.architecture_mastery }} skills</strong></span></span>
+                    <span class="flex items-center space-x-1.5"><i class="fa-solid fa-check text-rose-400"></i><span>Security: <strong>{{ job_security.security_mastery }} skills</strong></span></span>
+                </div>
+            </div>
+            <div class="lg:col-span-4 bg-[#081e1a] p-4 rounded-2xl border border-[#18463c] flex flex-col justify-center text-center">
+                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Top-Tier Tech Hiring Probability</span>
+                <div class="text-3xl font-black text-gold-400 my-1">{{ job_security.faang_readiness_pct }}%</div>
+                <p class="text-[11px] text-slate-400">Based on your academic marks ({{ profile.marks_percentage }}%), skills, and coursework.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assessment Form (Slide 5: Step 1 Student Input Form) -->
+    <div id="assessmentSection" class="hidden bg-[#0c2621] border border-[#1b4d42] rounded-3xl p-6 lg:p-8 shadow-2xl relative">
+        <h2 class="text-lg font-bold text-white mb-1 flex items-center space-x-2">
+            <i class="fa-solid fa-brain text-gold-400"></i>
+            <span>Re-Calculate ML Career Matches & Job Security</span>
+        </h2>
+        <p class="text-xs text-slate-400 mb-6">Select your current skills, interests, and academic level to see live rankings change.</p>
+
+        <form id="careerAssessmentForm" class="space-y-6">
+            <!-- 1. Skills Multi-Select -->
+            <div>
+                <label class="block text-xs font-bold text-slate-200 uppercase tracking-wide mb-2">1. Your Technical Skills</label>
+                <div class="flex flex-wrap gap-2">
+                    {% set skill_options = ["Python", "JavaScript", "TypeScript", "SQL", "C++", "Rust", "Java", "Machine Learning", "PyTorch", "TensorFlow", "Docker", "Kubernetes", "Linux", "Data Structures", "Algorithms", "AWS / Cloud", "Cybersecurity", "React", "Node.js", "System Design", "Git", "Problem Solving"] %}
+                    {% for s in skill_options %}
+                    <label class="cursor-pointer">
+                        <input type="checkbox" name="skills" value="{{ s }}" class="hidden peer" {% if s in profile.skills %}checked{% endif %}>
+                        <span class="inline-block px-3 py-1.5 rounded-xl text-xs font-medium border border-[#1b4e44] bg-[#081e1a] text-slate-300 peer-checked:bg-forest-600 peer-checked:border-forest-400 peer-checked:text-white transition shadow-sm">
+                            {{ s }}
+                        </span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 2. Passion & Domains -->
+            <div>
+                <label class="block text-xs font-bold text-slate-200 uppercase tracking-wide mb-2">2. Passion & Target Domains</label>
+                <div class="flex flex-wrap gap-2">
+                    {% set interest_options = ["Artificial Intelligence", "Machine Learning", "Web Development", "Cloud Computing", "Cybersecurity", "Low-Level Systems", "Data Engineering", "FinTech & Quantitative", "Mobile Development", "Game Development", "Product Management"] %}
+                    {% for i in interest_options %}
+                    <label class="cursor-pointer">
+                        <input type="checkbox" name="interests" value="{{ i }}" class="hidden peer" {% if i in profile.interests %}checked{% endif %}>
+                        <span class="inline-block px-3 py-1.5 rounded-xl text-xs font-medium border border-[#1b4e44] bg-[#081e1a] text-slate-300 peer-checked:bg-gold-500 peer-checked:border-gold-400 peer-checked:text-slate-950 peer-checked:font-bold transition shadow-sm">
+                            {{ i }}
+                        </span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 3. Marks & Sliders -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-[#081e1a] p-4 rounded-2xl border border-[#18463c]">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Academic Percentage (%)</label>
+                    <input type="number" step="0.1" id="marksInput" value="{{ profile.marks_percentage }}" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-bold text-slate-300">Coding Comfort (1-10)</label>
+                        <span class="text-xs font-bold text-forest-400" id="codeVal">8</span>
+                    </div>
+                    <input type="range" min="1" max="10" value="8" id="codingComfort" class="w-full accent-forest-500" oninput="document.getElementById('codeVal').textContent = this.value">
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="text-xs font-bold text-slate-300">Math Comfort (1-10)</label>
+                        <span class="text-xs font-bold text-gold-400" id="mathVal">8</span>
+                    </div>
+                    <input type="range" min="1" max="10" value="8" id="mathComfort" class="w-full accent-gold-500" oninput="document.getElementById('mathVal').textContent = this.value">
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-3">
+                <button type="button" onclick="toggleAssessmentForm()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white bg-[#0f2e28]">Cancel</button>
+                <button type="submit" id="submitAssessBtn" class="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-950 bg-gold-500 hover:bg-gold-400 shadow-md transition">Compute ML Recommendations</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Filter & Search Controls (Google-Caliber Precision) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0c2621] p-3 rounded-2xl border border-[#1a493f]">
+        <div class="flex items-center space-x-2 flex-1">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 ml-2"></i>
+            <input type="text" id="careerSearchInput" onkeyup="filterCareers()" placeholder="Search by role, skill (e.g. PyTorch, C++, Rust, AWS), or category..." class="w-full bg-transparent border-none text-xs text-white placeholder-slate-500 focus:outline-none">
+        </div>
+        <div class="flex items-center space-x-2">
+            <span class="text-xs text-slate-400 font-semibold">Filter:</span>
+            <select id="categoryFilter" onchange="filterCareers()" class="bg-[#061714] border border-[#1d5246] text-xs text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none">
+                <option value="all">All 10 Tech Domains</option>
+                <option value="Artificial Intelligence">AI & Machine Learning</option>
+                <option value="Software Engineering">Software Engineering</option>
+                <option value="Infrastructure">Cloud & DevOps</option>
+                <option value="Data">Data Systems</option>
+                <option value="Security">Cybersecurity</option>
+                <option value="Systems">Low-Level & Hardware</option>
+                <option value="FinTech">FinTech & Quant</option>
+                <option value="Client">Mobile Apps</option>
+                <option value="Leadership">Product Management</option>
+                <option value="Interactive">Game Development</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Career Cards List (All 10 Tech Sectors) -->
+    <div class="space-y-6" id="careerCardsContainer">
+        {% for match in careers %}
+        {% set c = match.profile %}
+        {% set is_current_target = (c.title == profile.target_career) %}
+        <div class="career-card bg-[#0c2621] border border-[#1a493f] rounded-3xl p-6 lg:p-8 hover:border-[#226355] transition shadow-xl relative overflow-hidden {% if is_current_target %}ring-2 ring-gold-500/60 bg-[#0f2e28]{% endif %}"
+             data-category="{{ c.category }}"
+             data-skills="{{ c.core_skills | join(' ') }}"
+             data-title="{{ c.title }}">
+
+            {% if is_current_target %}
+            <div class="absolute top-0 right-0 bg-gold-500 text-slate-950 text-[11px] font-black uppercase tracking-wider px-4 py-1 rounded-bl-2xl shadow">
+                🎯 Active Target Career
+            </div>
+            {% elif loop.index == 1 %}
+            <div class="absolute top-0 right-0 bg-gradient-to-l from-forest-500 to-emerald-600 text-slate-950 text-[11px] font-black uppercase tracking-wider px-4 py-1 rounded-bl-2xl shadow">
+                ⭐ Rank 1: Top ML Fit
+            </div>
+            {% endif %}
+
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+                <div class="flex items-start space-x-4">
+                    <div class="w-12 h-12 rounded-2xl bg-forest-500/10 border border-forest-500/20 text-forest-400 flex items-center justify-center text-2xl flex-shrink-0">
+                        <i class="fa-solid fa-{{ c.icon }}"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-xl font-bold text-white">{{ c.title }}</h2>
+                            <span class="text-xs px-2.5 py-0.5 rounded-full bg-[#081e1a] text-slate-300 border border-[#18463c]">{{ c.category }}</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1 max-w-3xl leading-relaxed">{{ c.description }}</p>
+                    </div>
+                </div>
+
+                <!-- Match Score -->
+                <div class="flex items-center space-x-3 bg-[#081e1a] px-4 py-2.5 rounded-2xl border border-[#18463c] flex-shrink-0">
+                    <div class="text-right">
+                        <span class="text-[10px] text-slate-400 uppercase font-bold">ML Match Score</span>
+                        <div class="text-2xl font-black text-gold-400">{{ match.match_percentage }}%</div>
+                    </div>
+                    <div class="w-11 h-11 rounded-full border-4 border-gold-500/30 border-t-gold-500 flex items-center justify-center font-bold text-xs text-white">
+                        #{{ loop.index }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Future Job Security & AI Resilience Banner -->
+            <div class="bg-[#081e1a] border border-[#1b4d42] rounded-2xl p-3.5 mb-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs font-bold text-gold-400 flex items-center space-x-1">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <span>Future Job Security: {{ c.job_security_score }}/100</span>
+                        </span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-full bg-forest-500/15 text-forest-300 font-bold border border-forest-500/30">
+                            {{ c.job_security_tier }}
+                        </span>
+                    </div>
+                    <span class="text-[11px] text-slate-400">
+                        <i class="fa-solid fa-building text-slate-500 mr-1"></i> {{ c.faang_hiring_tier }}
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-300 leading-relaxed italic">"{{ c.ai_resilience_reason }}"</p>
+            </div>
+
+            <!-- Key Metrics Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                <div class="bg-[#081e1a] p-3 rounded-xl border border-[#18463c]">
+                    <span class="text-[10px] uppercase font-bold text-slate-400">Compensation (India & Global)</span>
+                    <p class="text-xs font-bold text-forest-400 mt-0.5">{{ c.salary_range }}</p>
+                </div>
+                <div class="bg-[#081e1a] p-3 rounded-xl border border-[#18463c]">
+                    <span class="text-[10px] uppercase font-bold text-slate-400">Market 5-Year Outlook</span>
+                    <p class="text-xs font-bold text-gold-300 mt-0.5">{{ c.growth_outlook }}</p>
+                </div>
+                <div class="bg-[#081e1a] p-3 rounded-xl border border-[#18463c]">
+                    <span class="text-[10px] uppercase font-bold text-slate-400">Skill Gaps to Close</span>
+                    <p class="text-xs font-bold text-amber-400 mt-0.5">{{ match.missing_skills|length }} Skills Missing</p>
+                </div>
+            </div>
+
+            <!-- Skills & Gaps Breakdown -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <!-- Matched Skills -->
+                <div class="bg-[#081e1a] p-3.5 rounded-2xl border border-[#18463c]">
+                    <h4 class="text-xs font-bold text-forest-400 uppercase tracking-wide flex items-center space-x-1.5 mb-2">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Skills You Have ({{ match.matched_skills|length }})</span>
+                    </h4>
+                    <div class="flex flex-wrap gap-1.5">
+                        {% for s in match.matched_skills %}
+                        <span class="text-[11px] px-2.5 py-1 rounded-lg bg-forest-500/10 text-forest-300 border border-forest-500/20 font-medium">
+                            ✓ {{ s }}
+                        </span>
+                        {% else %}
+                        <span class="text-xs text-slate-400">No overlapping skills yet. Start with Week 1 of this track.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Missing Skills (Skill Gaps) -->
+                <div class="bg-[#081e1a] p-3.5 rounded-2xl border border-[#18463c]">
+                    <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wide flex items-center space-x-1.5 mb-2">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <span>Identified Skill Gaps to Close ({{ match.missing_skills|length }})</span>
+                    </h4>
+                    <div class="flex flex-wrap gap-1.5">
+                        {% for s in match.missing_skills %}
+                        <span class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/20 font-medium">
+                            + {{ s }}
+                        </span>
+                        {% else %}
+                        <span class="text-xs text-forest-400 font-bold">All core skills acquired for this role! 🎉</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hero Projects & Interview Focus -->
+            <div class="bg-[#081e1a] p-3.5 rounded-2xl border border-[#18463c] mb-4 text-xs">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Resume Hero Projects (Guarantees Recruiter Callbacks):</span>
+                <ul class="list-disc ml-4 space-y-1 text-slate-300 text-[11px]">
+                    {% for hp in c.hero_projects %}
+                    <li>{{ hp }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <!-- Action Bar -->
+            <div class="border-t border-[#163f37] pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-xs text-slate-400">
+                    <span class="font-semibold text-slate-300">Interview Focus:</span> {{ c.interview_focus }}
+                </div>
+                <div class="flex items-center space-x-2 self-start sm:self-auto">
+                    <button onclick="selectCareerAsTarget('{{ c.title }}')" class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center space-x-2 {% if is_current_target %}bg-forest-600/30 text-forest-300 border border-forest-500/40 cursor-default{% else %}bg-gold-500 hover:bg-gold-400 text-slate-950 shadow-md{% endif %}">
+                        <i class="fa-solid {% if is_current_target %}fa-circle-check{% else %}fa-bullseye{% endif %}"></i>
+                        <span>{% if is_current_target %}Current Target{% else %}Set as Target & Generate Roadmap{% endif %}</span>
+                    </button>
+                    <a href="{{ url_for('roadmap_page') }}" class="px-3.5 py-2 rounded-xl bg-[#0f2e28] hover:bg-[#16433b] text-slate-200 border border-[#20574c] text-xs font-bold transition flex items-center space-x-1.5" title="Open Week-Wise Roadmap">
+                        <i class="fa-solid fa-arrow-right"></i>
+                        <span>View Roadmap</span>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleAssessmentForm() {
+        const sec = document.getElementById('assessmentSection');
+        sec.classList.toggle('hidden');
+        if (!sec.classList.contains('hidden')) {
+            sec.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    async function selectCareerAsTarget(careerTitle) {
+        try {
+            const res = await fetch('/api/career/select', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ career_title: careerTitle })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(`Target role set to ${careerTitle}! Roadmap updated! 🚀`, 'success');
+                setTimeout(() => window.location.reload(), 600);
+            }
+        } catch (e) {
+            console.error(e);
+            showToast('Failed to select target career.', 'error');
+        }
+    }
+
+    document.getElementById('careerAssessmentForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('submitAssessBtn');
+        btn.disabled = true;
+        btn.textContent = 'Calculating ML Scores...';
+
+        const formData = new FormData(this);
+        const skills = formData.getAll('skills');
+        const interests = formData.getAll('interests');
+        const marks = document.getElementById('marksInput').value;
+        const coding_comfort = document.getElementById('codingComfort').value;
+        const math_comfort = document.getElementById('mathComfort').value;
+
+        try {
+            const res = await fetch('/api/career/assess', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ skills, interests, marks_percentage: marks, coding_comfort, math_comfort })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast('ML Career Matches & Job Security recalculated! ✨', 'success');
+                setTimeout(() => window.location.reload(), 600);
+            }
+        } catch (err) {
+            console.error(err);
+            btn.disabled = false;
+            btn.textContent = 'Compute ML Recommendations';
+        }
+    });
+
+    function filterCareers() {
+        const query = document.getElementById('careerSearchInput').value.toLowerCase().trim();
+        const category = document.getElementById('categoryFilter').value.toLowerCase();
+        const cards = document.querySelectorAll('.career-card');
+
+        cards.forEach(card => {
+            const title = card.getAttribute('data-title').toLowerCase();
+            const cat = card.getAttribute('data-category').toLowerCase();
+            const skills = card.getAttribute('data-skills').toLowerCase();
+
+            const matchesQuery = !query || title.includes(query) || cat.includes(query) || skills.includes(query);
+            const matchesCat = (category === 'all') || cat.includes(category);
+
+            if (matchesQuery && matchesCat) {
+                card.style.display = 'block';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+</script>
+{% endblock %}

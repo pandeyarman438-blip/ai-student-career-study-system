@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI-Powered Student Career Study System{% endblock %}</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        forest: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            300: '#6ee7b7',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                            950: '#022c22'
+                        },
+                        gold: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309'
+                        },
+                        darkdeep: '#061714',
+                        darkcard: '#0c2621',
+                        darkhover: '#133831',
+                        darkborder: '#1a493f'
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #061714;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1a493f;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #10b981;
+        }
+    </style>
+</head>
+<body class="bg-[#061714] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-gold-500 selection:text-slate-950">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-[#0a211d]/95 backdrop-blur-md border-b border-[#163f37] px-4 lg:px-8 py-3.5 shadow-lg">
+        <div class="flex items-center justify-between">
+            
+            <!-- Brand & Mobile Toggle -->
+            <div class="flex items-center space-x-4">
+                <button id="mobileMenuBtn" class="lg:hidden text-slate-300 hover:text-white p-2 rounded-xl bg-[#0f2e28] border border-[#1b4e44]">
+                    <i class="fa-solid fa-bars text-lg"></i>
+                </button>
+                <a href="{{ url_for('dashboard') }}" class="flex items-center space-x-3.5 group">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-forest-600 via-forest-500 to-gold-500 flex items-center justify-center shadow-lg shadow-forest-900/50 group-hover:scale-105 transition-transform duration-300">
+                        <i class="fa-solid fa-graduation-cap text-slate-950 text-xl font-bold"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-lg lg:text-xl font-extrabold tracking-tight text-white">AI-Powered <span class="text-gold-400">Student Career Study System</span></span>
+                            <span class="hidden xl:inline-block text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-forest-500/20 text-forest-300 border border-forest-500/30">AI & ML</span>
+                        </div>
+                        <p class="hidden sm:block text-[11px] text-slate-400">Personalized career guidance and study planning using AI & Machine Learning</p>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Header Quick Stats & Links -->
+            <div class="flex items-center space-x-2.5 sm:space-x-3.5">
+                <!-- Low to Pro Student Level Switcher Badge -->
+                <button onclick="openModal('levelSwitchModal')" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition hover:scale-105 shadow-sm {% if profile.experience_level == 'Beginner' %}bg-forest-500/15 border-forest-500/40 text-forest-300{% elif profile.experience_level == 'Pro' %}bg-rose-500/15 border-rose-500/40 text-rose-300{% else %}bg-gold-500/15 border-gold-500/40 text-gold-300{% endif %}" title="Click to switch between Beginner, Intermediate, and Pro student personas">
+                    <span>{% if profile.experience_level == 'Beginner' %}🟢{% elif profile.experience_level == 'Pro' %}🔴{% else %}🟡{% endif %}</span>
+                    <span>{{ profile.experience_level }} Tier</span>
+                    <i class="fa-solid fa-chevron-down text-[9px] opacity-75"></i>
+                </button>
+
+                <!-- Streak Badge -->
+                <div class="hidden sm:flex items-center space-x-1.5 bg-gradient-to-r from-gold-500/15 to-amber-500/15 border border-gold-500/30 px-3 py-1.5 rounded-xl text-gold-300 text-xs font-bold shadow-sm">
+                    <span class="text-sm">🔥</span>
+                    <span><strong id="streakCount">{{ profile.study_streak }}</strong>d</span>
+                </div>
+
+                <!-- Career Match Pill (Slide 8) -->
+                <div class="hidden md:flex items-center space-x-1.5 bg-forest-500/15 border border-forest-500/30 px-3 py-1.5 rounded-xl text-forest-300 text-xs font-semibold">
+                    <i class="fa-solid fa-bullseye text-forest-400"></i>
+                    <span>Match: <strong class="text-white">{{ profile.career_match_pct }}%</strong></span>
+                </div>
+
+                <!-- Viva & Interview Guide Quick Action -->
+                <a href="{{ url_for('viva_guide_page') }}" class="hidden sm:inline-flex items-center space-x-1.5 bg-[#123830] hover:bg-[#1a4a40] text-gold-300 border border-gold-500/40 text-xs font-bold px-2.5 py-1.5 rounded-xl transition shadow-sm" title="College Project Defense, Viva & Technical Interview Guide">
+                    <i class="fa-solid fa-graduation-cap text-gold-400"></i>
+                    <span>Viva Guide & PDF</span>
+                </a>
+
+                <!-- Printable Report Quick Action -->
+                <a href="{{ url_for('report_page') }}" target="_blank" class="hidden sm:inline-flex items-center space-x-1 bg-[#0f2e28] hover:bg-[#16433b] text-slate-200 border border-[#20574c] text-xs font-semibold px-2.5 py-1.5 rounded-xl transition" title="Printable Diagnostic Report">
+                    <i class="fa-solid fa-file-arrow-down text-gold-400"></i>
+                    <span>Diagnostic Report</span>
+                </a>
+
+                <!-- Profile Dropdown Card -->
+                <a href="{{ url_for('profile_page') }}" class="flex items-center space-x-2.5 p-1 rounded-xl hover:bg-[#0f2e28] transition border border-transparent hover:border-[#1b4e44]">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-gold-500 to-forest-500 flex items-center justify-center font-bold text-slate-950 text-xs shadow">
+                        {{ profile.full_name[:1] }}
+                    </div>
+                    <div class="hidden lg:block text-left text-xs leading-tight">
+                        <p class="font-bold text-slate-200">{{ profile.full_name }}</p>
+                        <p class="text-slate-400 text-[11px] truncate max-w-[110px]">{{ profile.target_career }}</p>
+                    </div>
+                </a>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="flex-1 flex overflow-hidden">
+        <!-- Sidebar Navigation (Exact 5 Screens from Slide 8) -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 bg-[#0a211d] border-r border-[#163f37] flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-300 ease-in-out pt-16 lg:pt-0 shadow-xl">
+            <div class="p-4 space-y-6">
+                <!-- Navigation Links from Presentation Slide 8 -->
+                <div class="space-y-1.5">
+                    <p class="px-3 text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Navigation</p>
+                    
+                    <!-- 1. Dashboard -->
+                    <a href="{{ url_for('dashboard') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
+                        <i class="fa-solid fa-gauge-high text-base w-5 text-center text-forest-400"></i>
+                        <span>Dashboard</span>
+                    </a>
+
+                    <!-- 2. Careers -->
+                    <a href="{{ url_for('careers_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/careers' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
+                        <i class="fa-solid fa-compass text-base w-5 text-center text-gold-400"></i>
+                        <span class="flex-1">Careers & Security</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-gold-500/20 text-gold-300 border border-gold-500/30 font-bold">10 Domains</span>
+                    </a>
+
+                    <!-- 3. Roadmap -->
+                    <a href="{{ url_for('roadmap_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/roadmap' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
+                        <i class="fa-solid fa-calendar-week text-base w-5 text-center text-emerald-400"></i>
+                        <span>Study Roadmap</span>
+                    </a>
+
+                    <!-- 4. Progress -->
+                    <a href="{{ url_for('progress_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/progress' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
+                        <i class="fa-solid fa-chart-column text-base w-5 text-center text-teal-400"></i>
+                        <span>Progress & Focus</span>
+                    </a>
+
+                    <!-- 5. Assistant -->
+                    <a href="{{ url_for('assistant_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/assistant' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
+                        <i class="fa-solid fa-robot text-base w-5 text-center text-gold-400"></i>
+                        <span class="flex-1">AI Assistant</span>
+                        <span class="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-forest-500/20 text-forest-300">Aura</span>
+                    </a>
+
+                    <!-- 6. Resources Vault -->
+                    <a href="{{ url_for('resources_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/resources' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
+                        <i class="fa-solid fa-graduation-cap text-base w-5 text-center text-forest-400"></i>
+                        <span class="flex-1">Resource Vault</span>
+                        <span class="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Free</span>
+                    </a>
+
+                    <!-- 7. Profile -->
+                    <a href="{{ url_for('profile_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/profile' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
+                        <i class="fa-solid fa-user-gear text-base w-5 text-center text-slate-400"></i>
+                        <span>Profile & Resume</span>
+                    </a>
+
+                    <!-- 8. Printable Diagnostic Report -->
+                    <a href="{{ url_for('report_page') }}" target="_blank" class="sidebar-link flex items-center space-x-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-[#0f2e28] transition border border-transparent hover:border-[#1b4e44]">
+                        <i class="fa-solid fa-file-invoice text-sm w-5 text-center text-forest-400"></i>
+                        <span>Diagnostic Report</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[9px] ml-auto opacity-70"></i>
+                    </a>
+
+                    <!-- 9. College Viva & Interview Guide -->
+                    <a href="{{ url_for('viva_guide_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2 rounded-xl text-xs font-bold transition border {% if request.path == '/viva-guide' %}bg-forest-600/30 text-gold-300 border-gold-500/50 shadow-sm{% else %}text-gold-400 hover:text-white hover:bg-[#0f2e28] border-transparent hover:border-[#1b4e44]{% endif %}">
+                        <i class="fa-solid fa-graduation-cap text-sm w-5 text-center text-gold-400"></i>
+                        <span class="flex-1">Viva & Interview Guide</span>
+                        <span class="text-[9px] uppercase px-1.5 py-0.5 rounded bg-gold-500/20 text-gold-300 border border-gold-500/30 font-bold">PDF</span>
+                    </a>
+                </div>
+
+                <!-- Slide 8 Metrics Mini Card -->
+                <div class="bg-gradient-to-br from-[#0c2822] to-[#123830] p-4 rounded-2xl border border-[#1d5246] text-xs">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-bold text-slate-300">Target Role</span>
+                        <span class="text-gold-400 font-extrabold">{{ profile.career_match_pct }}% Match</span>
+                    </div>
+                    <p class="font-semibold text-white truncate text-[11px] mb-2">{{ profile.target_career }}</p>
+                    <div class="flex items-center justify-between text-[11px] pt-2 border-t border-[#1d5246] text-slate-400">
+                        <span>Unresolved Gaps:</span>
+                        <span class="font-extrabold text-amber-400">{{ profile.skill_gaps_count }} Skills</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="p-4 border-t border-[#163f37] text-slate-500 text-xs">
+                <div class="flex items-center justify-between">
+                    <span>CS Capstone Project</span>
+                    <span class="flex items-center space-x-1.5 text-forest-400">
+                        <span class="w-2 h-2 rounded-full bg-forest-500 animate-pulse"></span>
+                        <span>ML Active</span>
+                    </span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Body Area -->
+        <main class="flex-1 overflow-y-auto bg-[#061714] p-4 lg:p-8">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Quick Task Modal -->
+    <div id="quickTaskModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm hidden">
+        <div class="bg-[#0c2621] border border-[#1d5246] w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
+            <button onclick="closeModal('quickTaskModal')" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <h3 class="text-lg font-bold text-white mb-1 flex items-center space-x-2">
+                <i class="fa-solid fa-list-check text-gold-400"></i>
+                <span>Add Study Task</span>
+            </h3>
+            <p class="text-xs text-slate-400 mb-4">Add a new academic milestone to your study planner.</p>
+
+            <form id="quickTaskForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Task Title *</label>
+                    <input type="text" id="quickTaskTitle" required placeholder="e.g. Master Backpropagation Algorithm" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-forest-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Subject</label>
+                        <input type="text" id="quickTaskSubject" value="Artificial Intelligence" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-forest-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Priority</label>
+                        <select id="quickTaskPriority" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-forest-500">
+                            <option value="High">🔴 High Priority</option>
+                            <option value="Medium" selected>🟡 Medium Priority</option>
+                            <option value="Low">🟢 Low Priority</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Due Date</label>
+                        <input type="date" id="quickTaskDue" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-forest-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Est. Duration (Mins)</label>
+                        <input type="number" id="quickTaskMins" value="60" min="15" step="15" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-forest-500">
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button type="button" onclick="closeModal('quickTaskModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white bg-[#0f2e28]">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-slate-950 bg-gold-500 hover:bg-gold-400 font-bold transition">Save Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Low-to-Pro Student Level Switcher Modal -->
+    <div id="levelSwitchModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm hidden">
+        <div class="bg-[#0c2621] border border-[#1d5246] w-full max-w-xl rounded-3xl p-6 lg:p-8 shadow-2xl relative">
+            <button onclick="closeModal('levelSwitchModal')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+            <div class="flex items-center space-x-2 text-xs font-bold text-gold-400 uppercase tracking-wider mb-1">
+                <i class="fa-solid fa-layer-group"></i>
+                <span>Multi-Tier Adaptability: Low to Pro</span>
+            </div>
+            <h2 class="text-xl font-bold text-white mb-2">Switch Student Experience Tier</h2>
+            <p class="text-xs text-slate-400 mb-6">Select a profile tier below. The entire web app (metrics, roadmap, and AI mentor) will dynamically adapt to this skill level:</p>
+
+            <div class="space-y-3.5">
+                <!-- 1. Beginner Tier -->
+                <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c] hover:border-forest-500 transition flex items-center justify-between gap-3 {% if profile.experience_level == 'Beginner' %}ring-2 ring-forest-500{% endif %}">
+                    <div class="flex items-start space-x-3">
+                        <span class="text-2xl">🟢</span>
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <h3 class="text-sm font-bold text-white">Beginner Tier (Zero to Hero)</h3>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-forest-500/20 text-forest-300 font-bold border border-forest-500/30">1st Year / Explorer</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1">Priya Sharma • Focuses on programming logic, HTML/CSS, basic Python, and jargon-free guidance.</p>
+                        </div>
+                    </div>
+                    <button onclick="switchStudentLevel('beginner')" class="px-4 py-2 rounded-xl text-xs font-bold transition flex-shrink-0 {% if profile.experience_level == 'Beginner' %}bg-forest-600 text-white{% else %}bg-[#0c2621] hover:bg-forest-600 hover:text-white text-slate-300 border border-[#1b4d42]{% endif %}">
+                        {% if profile.experience_level == 'Beginner' %}Active{% else %}Activate{% endif %}
+                    </button>
+                </div>
+
+                <!-- 2. Intermediate Tier -->
+                <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c] hover:border-gold-500 transition flex items-center justify-between gap-3 {% if profile.experience_level == 'Intermediate' %}ring-2 ring-gold-500{% endif %}">
+                    <div class="flex items-start space-x-3">
+                        <span class="text-2xl">🟡</span>
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <h3 class="text-sm font-bold text-white">Intermediate Tier (Builder & Intern)</h3>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-300 font-bold border border-gold-500/30">3rd Year / Core Engineering</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1">Arman Pandey • Focuses on Data Structures, AI/ML, Full Stack projects, and internship hunting.</p>
+                        </div>
+                    </div>
+                    <button onclick="switchStudentLevel('intermediate')" class="px-4 py-2 rounded-xl text-xs font-bold transition flex-shrink-0 {% if profile.experience_level == 'Intermediate' %}bg-gold-500 text-slate-950{% else %}bg-[#0c2621] hover:bg-gold-500 hover:text-slate-950 text-slate-300 border border-[#1b4d42]{% endif %}">
+                        {% if profile.experience_level == 'Intermediate' %}Active{% else %}Activate{% endif %}
+                    </button>
+                </div>
+
+                <!-- 3. Pro Tier -->
+                <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c] hover:border-rose-500 transition flex items-center justify-between gap-3 {% if profile.experience_level == 'Pro' %}ring-2 ring-rose-500{% endif %}">
+                    <div class="flex items-start space-x-3">
+                        <span class="text-2xl">🔴</span>
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <h3 class="text-sm font-bold text-white">Pro / Advanced Tier (Placement Master)</h3>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold border border-rose-500/30">Final Year / Top Tech</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1">Rahul Verma • Focuses on Distributed Systems, System Design, PyTorch LLMs, and Tier-1 interviews.</p>
+                        </div>
+                    </div>
+                    <button onclick="switchStudentLevel('pro')" class="px-4 py-2 rounded-xl text-xs font-bold transition flex-shrink-0 {% if profile.experience_level == 'Pro' %}bg-rose-600 text-white{% else %}bg-[#0c2621] hover:bg-rose-600 hover:text-white text-slate-300 border border-[#1b4d42]{% endif %}">
+                        {% if profile.experience_level == 'Pro' %}Active{% else %}Activate{% endif %}
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end">
+                <button onclick="closeModal('levelSwitchModal')" class="px-5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white bg-[#0f2e28]">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+    <!-- Global Scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

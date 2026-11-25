@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+
+{% block title %}Project Presentation & Slides - AI-Powered Student Career Study System{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center space-x-2 text-xs font-bold text-gold-400 uppercase tracking-widest mb-1">
+                <i class="fa-solid fa-file-powerpoint"></i>
+                <span>College Project Defense & Viva Mode</span>
+            </div>
+            <h1 class="text-2xl lg:text-3xl font-extrabold text-white">Project Presentation & Architecture Deck</h1>
+            <p class="text-xs sm:text-sm text-slate-400">Interactive slide-by-slide project documentation conforming exactly to the submitted presentation slides.</p>
+        </div>
+        <div class="flex items-center space-x-3">
+            <a href="{{ url_for('dashboard') }}" class="px-4 py-2 rounded-xl bg-forest-600 hover:bg-forest-500 text-white text-xs font-bold shadow-lg transition flex items-center space-x-2">
+                <i class="fa-solid fa-play"></i>
+                <span>Back to Live Demo</span>
+            </a>
+            <a href="{{ url_for('report_page') }}" target="_blank" class="px-4 py-2 rounded-xl bg-[#0f2e28] hover:bg-[#16433b] text-slate-200 border border-[#20574c] text-xs font-bold transition flex items-center space-x-2">
+                <i class="fa-solid fa-print"></i>
+                <span>Printable Report</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Interactive Slide Viewer Container -->
+    <div class="bg-[#0c2621] border border-[#1b4d42] rounded-3xl p-6 lg:p-10 shadow-2xl relative">
+        
+        <!-- Slide Controls -->
+        <div class="flex items-center justify-between border-b border-[#18463c] pb-4 mb-6">
+            <div class="flex items-center space-x-2">
+                <span class="text-xs font-bold text-slate-400">Slide <span id="currentSlideNum" class="text-gold-400 font-extrabold">1</span> of 10</span>
+                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-forest-500/20 text-forest-300 font-bold border border-forest-500/30" id="slideTopicBadge">Title & Theme</span>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button onclick="prevSlide()" class="px-3.5 py-1.5 rounded-xl bg-[#081e1a] hover:bg-forest-600 hover:text-white text-slate-300 border border-[#1b4d42] text-xs font-bold transition">
+                    &larr; Previous
+                </button>
+                <button onclick="nextSlide()" class="px-4 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-xs font-bold transition shadow-md">
+                    Next &rarr;
+                </button>
+            </div>
+        </div>
+
+        <!-- Slide Contents (1 to 10) -->
+        <div id="slidesContainer">
+
+            <!-- Slide 1: Title -->
+            <div class="slide-item active space-y-6 text-center py-8">
+                <span class="text-xs font-extrabold uppercase tracking-widest text-gold-400">Project Presentation • Final Year Capstone</span>
+                <h2 class="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight max-w-3xl mx-auto">
+                    AI-Powered Student Career Study System
+                </h2>
+                <p class="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                    Personalized career guidance and study planning using Artificial Intelligence and Machine Learning
+                </p>
+                <div class="pt-6 flex flex-wrap justify-center gap-6 text-xs text-slate-400 border-t border-[#18463c] max-w-xl mx-auto">
+                    <div>Presented by: <strong class="text-white">{{ profile.full_name }}</strong></div>
+                    <div>Roll No: <strong class="text-white">CS-2023-048</strong></div>
+                    <div>Major: <strong class="text-forest-400">{{ profile.major }}</strong></div>
+                </div>
+            </div>
+
+            <!-- Slide 2: Introduction & Problem -->
+            <div class="slide-item hidden space-y-6">
+                <div class="border-b border-[#18463c] pb-3">
+                    <span class="text-xs font-bold text-gold-400 uppercase tracking-widest">01 • Introduction & Problem</span>
+                    <h3 class="text-2xl font-bold text-white mt-1">Why Students Need Personalized, Data-Driven Guidance</h3>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="p-5 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <div class="w-8 h-8 rounded-full bg-gold-500/20 text-gold-400 flex items-center justify-center font-bold text-xs mb-3">1</div>
+                        <h4 class="text-sm font-bold text-white">Career Confusion</h4>
+                        <p class="text-xs text-slate-400 mt-2 leading-relaxed">Students face numerous career tracks (AI, Cloud, Full-Stack, Cyber) but lack clear, individualized direction.</p>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <div class="w-8 h-8 rounded-full bg-forest-500/20 text-forest-400 flex items-center justify-center font-bold text-xs mb-3">2</div>
+                        <h4 class="text-sm font-bold text-white">Generic Advice</h4>
+                        <p class="text-xs text-slate-400 mt-2 leading-relaxed">Traditional counseling relies on static advice that ignores a student's actual coding skills, coursework marks, and strengths.</p>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <div class="w-8 h-8 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center font-bold text-xs mb-3">3</div>
+                        <h4 class="text-sm font-bold text-white">Unidentified Skill Gaps</h4>
+                        <p class="text-xs text-slate-400 mt-2 leading-relaxed">Students do not know the exact delta between their current skills and industry job requirements.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 3: Objectives & Solution -->
+            <div class="slide-item hidden space-y-6">
+                <div class="border-b border-[#18463c] pb-3">
+                    <span class="text-xs font-bold text-gold-400 uppercase tracking-widest">02 • Objectives & Solution</span>
+                    <h3 class="text-2xl font-bold text-white mt-1">Four Clear Objectives, One Integrated Web Application</h3>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c] flex items-start space-x-3">
+                        <span class="w-7 h-7 rounded-lg bg-forest-500 text-slate-950 font-bold flex items-center justify-center text-xs flex-shrink-0">1</span>
+                        <div>
+                            <h4 class="text-sm font-bold text-white">Analyze Student Profile</h4>
+                            <p class="text-xs text-slate-400 mt-1">Collect skills, interests, academic marks, and career aspirations.</p>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c] flex items-start space-x-3">
+                        <span class="w-7 h-7 rounded-lg bg-forest-500 text-slate-950 font-bold flex items-center justify-center text-xs flex-shrink-0">2</span>
+                        <div>
+                            <h4 class="text-sm font-bold text-white">ML-Based Career Recommendation</h4>
+                            <p class="text-xs text-slate-400 mt-1">Rank best-fit careers using multi-factor vector similarity scoring.</p>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c] flex items-start space-x-3">
+                        <span class="w-7 h-7 rounded-lg bg-forest-500 text-slate-950 font-bold flex items-center justify-center text-xs flex-shrink-0">3</span>
+                        <div>
+                            <h4 class="text-sm font-bold text-white">Generate Week-Wise Study Roadmap</h4>
+                            <p class="text-xs text-slate-400 mt-1">Create a week-by-week curriculum engineered to close identified skill gaps.</p>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c] flex items-start space-x-3">
+                        <span class="w-7 h-7 rounded-lg bg-forest-500 text-slate-950 font-bold flex items-center justify-center text-xs flex-shrink-0">4</span>
+                        <div>
+                            <h4 class="text-sm font-bold text-white">Intelligent Progress Tracking</h4>
+                            <p class="text-xs text-slate-400 mt-1">Visual charts, Pomodoro focus sessions, and AI tutoring assistant.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 4: System Architecture -->
+            <div class="slide-item hidden space-y-6">
+                <div class="border-b border-[#18463c] pb-3">
+                    <span class="text-xs font-bold text-gold-400 uppercase tracking-widest">03 • System Architecture</span>
+                    <h3 class="text-2xl font-bold text-white mt-1">System Architecture & Technology Stack</h3>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <span class="text-[10px] uppercase font-bold text-forest-400">Presentation Layer</span>
+                        <h4 class="text-sm font-bold text-white mt-1">Frontend</h4>
+                        <p class="text-xs text-slate-400 mt-2">HTML5, CSS3, Tailwind CSS, JavaScript, Chart.js</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <span class="text-[10px] uppercase font-bold text-gold-400">Application Layer</span>
+                        <h4 class="text-sm font-bold text-white mt-1">Backend Server</h4>
+                        <p class="text-xs text-slate-400 mt-2">Python 3.13, Flask REST API</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <span class="text-[10px] uppercase font-bold text-teal-400">Database Layer</span>
+                        <h4 class="text-sm font-bold text-white mt-1">Persistence</h4>
+                        <p class="text-xs text-slate-400 mt-2">SQLite3 with WAL Concurrency</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <span class="text-[10px] uppercase font-bold text-purple-400">Intelligence Layer</span>
+                        <h4 class="text-sm font-bold text-white mt-1">AI & ML Engine</h4>
+                        <p class="text-xs text-slate-400 mt-2">Feature Vector Matching & Contextual AI Advisor</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 5: AI & ML Workflow -->
+            <div class="slide-item hidden space-y-6">
+                <div class="border-b border-[#18463c] pb-3">
+                    <span class="text-xs font-bold text-gold-400 uppercase tracking-widest">04 • AI & ML Workflow</span>
+                    <h3 class="text-2xl font-bold text-white mt-1">Data Flow: Raw Input to Personalized Output</h3>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div class="p-3.5 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <span class="text-[10px] font-bold text-gold-400 uppercase">Step 1</span>
+                        <h4 class="text-xs font-bold text-white mt-0.5">Student Input</h4>
+                        <p class="text-[11px] text-slate-400 mt-1">Skills, interests, marks, and career ambitions collected.</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <span class="text-[10px] font-bold text-gold-400 uppercase">Step 2</span>
+                        <h4 class="text-xs font-bold text-white mt-0.5">Feature Engineering</h4>
+                        <p class="text-[11px] text-slate-400 mt-1">Normalization, vector encoding, and academic weighting.</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <span class="text-[10px] font-bold text-gold-400 uppercase">Step 3</span>
+                        <h4 class="text-xs font-bold text-white mt-0.5">ML Similarity Scoring</h4>
+                        <p class="text-[11px] text-slate-400 mt-1">Ranks top career profiles and calculates match percentage.</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <span class="text-[10px] font-bold text-gold-400 uppercase">Step 4</span>
+                        <h4 class="text-xs font-bold text-white mt-0.5">Roadmap Generation</h4>
+                        <p class="text-[11px] text-slate-400 mt-1">Generates week-wise curriculum closing identified skill gaps.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 6: Use-Case Diagram -->
+            <div class="slide-item hidden space-y-6">
+                <div class="border-b border-[#18463c] pb-3">
+                    <span class="text-xs font-bold text-gold-400 uppercase tracking-widest">05 • Project Modules</span>
+                    <h3 class="text-2xl font-bold text-white mt-1">Core Modules & Student Interaction</h3>
+                </div>
+                <div class="p-5 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                    <div class="flex flex-wrap justify-center items-center gap-4 text-xs font-bold">
+                        <span class="px-4 py-2 rounded-xl bg-forest-600 text-white">Student User</span>
+                        <span class="text-gold-400">&rarr;</span>
+                        <span class="px-3.5 py-1.5 rounded-xl bg-[#0c2621] text-slate-200 border border-[#1b4d42]">Student Profile</span>
+                        <span class="px-3.5 py-1.5 rounded-xl bg-[#0c2621] text-slate-200 border border-[#1b4d42]">Career Matching</span>
+                        <span class="px-3.5 py-1.5 rounded-xl bg-[#0c2621] text-slate-200 border border-[#1b4d42]">Study Roadmap</span>
+                        <span class="px-3.5 py-1.5 rounded-xl bg-[#0c2621] text-slate-200 border border-[#1b4d42]">Progress Tracking</span>
+                        <span class="px-3.5 py-1.5 rounded-xl bg-[#0c2621] text-slate-200 border border-[#1b4d42]">AI Assistant</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 7: 7 Key Features -->
+            <div class="slide-item hidden space-y-6">
+                <div class="border-b border-[#18463c] pb-3">
+                    <span class="text-xs font-bold text-gold-400 uppercase tracking-widest">06 • Key Features</span>
+                    <h3 class="text-2xl font-bold text-white mt-1">Seven Features Covering Guidance, Tracking & Support</h3>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    <div class="p-3.5 rounded-xl bg-[#081e1a] border border-[#18463c]"><strong>1. Career Recommendation:</strong> Ranks best-fit careers using profile vector.</div>
+                    <div class="p-3.5 rounded-xl bg-[#081e1a] border border-[#18463c]"><strong>2. Skill-Gap Analysis:</strong> Highlights missing skills for chosen career.</div>
+                    <div class="p-3.5 rounded-xl bg-[#081e1a] border border-[#18463c]"><strong>3. Performance Visualization:</strong> Chart.js skill levels & study hours.</div>
+                    <div class="p-3.5 rounded-xl bg-[#081e1a] border border-[#18463c]"><strong>4. Week-Wise Roadmap:</strong> Week 1 to 8 structured milestones.</div>
+                    <div class="p-3.5 rounded-xl bg-[#081e1a] border border-[#18463c]"><strong>5. Task & Study Tracking:</strong> Priority tasks & Pomodoro focus audio.</div>
+                    <div class="p-3.5 rounded-xl bg-[#081e1a] border border-[#18463c]"><strong>6. AI Study Chatbot:</strong> Academic tutor, algorithm explanations.</div>
+                    <div class="p-3.5 rounded-xl bg-[#081e1a] border border-[#18463c]"><strong>7. Resume ATS Scanner:</strong> Scores resume & checks keywords.</div>
+                    <div class="p-3.5 rounded-xl bg-[#081e1a] border border-[#18463c]"><strong>8. Resource Vault:</strong> Free Harvard, MIT, & NeetCode links.</div>
+                </div>
+            </div>
+
+            <!-- Slide 8: Screens & Output -->
+            <div class="slide-item hidden space-y-6">
+                <div class="border-b border-[#18463c] pb-3">
+                    <span class="text-xs font-bold text-gold-400 uppercase tracking-widest">07 • Screens & Output</span>
+                    <h3 class="text-2xl font-bold text-white mt-1">Application Screens & Live Outputs</h3>
+                </div>
+                <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c] flex items-center justify-between">
+                    <div>
+                        <h4 class="text-sm font-bold text-white">Live Working Screens:</h4>
+                        <p class="text-xs text-slate-400 mt-1">Dashboard (92% Match, 4 Gaps, Skill Levels % Bar Chart) • Careers • Roadmap • Progress • Assistant • Resources</p>
+                    </div>
+                    <a href="{{ url_for('dashboard') }}" class="px-4 py-2 rounded-xl bg-forest-600 text-white font-bold text-xs">Open Live Screen &rarr;</a>
+                </div>
+            </div>
+
+            <!-- Slide 9: Future Scope -->
+            <div class="slide-item hidden space-y-6">
+                <div class="border-b border-[#18463c] pb-3">
+                    <span class="text-xs font-bold text-gold-400 uppercase tracking-widest">08 • Future Scope</span>
+                    <h3 class="text-2xl font-bold text-white mt-1">Planned Enhancements to Grow the System</h3>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <h4 class="text-xs font-bold text-gold-400 uppercase">1. Real-time Job Matching</h4>
+                        <p class="text-xs text-slate-300 mt-1">Live API scrapers fetching current internship openings aligned with roadmap topics.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <h4 class="text-xs font-bold text-forest-400 uppercase">2. ATS Resume Scanner</h4>
+                        <p class="text-xs text-slate-300 mt-1">Analyzes resume text, counts action verbs, and scores keyword density (Already implemented!).</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                        <h4 class="text-xs font-bold text-teal-400 uppercase">3. AI Mock Interviews</h4>
+                        <p class="text-xs text-slate-300 mt-1">Interactive voice/text interviews with behavioral (STAR) and coding evaluations.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 10: Conclusion -->
+            <div class="slide-item hidden space-y-6 text-center py-6">
+                <div class="border-b border-[#18463c] pb-3 max-w-xl mx-auto">
+                    <span class="text-xs font-bold text-gold-400 uppercase tracking-widest">09 • Conclusion</span>
+                    <h3 class="text-2xl font-bold text-white mt-1">Smarter Careers Start with Personalized Guidance</h3>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                    The AI-Powered Student Career Study System analyzes each student's profile, recommends suitable careers, builds a personalized week-wise study roadmap to close skill gaps, tracks progress, and helps students prepare with clarity and confidence.
+                </p>
+                <div class="pt-4 flex justify-center space-x-3">
+                    <a href="{{ url_for('dashboard') }}" class="px-5 py-2.5 rounded-xl bg-forest-600 hover:bg-forest-500 text-white font-bold text-xs shadow-lg">
+                        Explore Live Project Dashboard
+                    </a>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide-item');
+    const topics = [
+        "Title & Theme", "Introduction & Problem", "Objectives & Solution", "System Architecture",
+        "AI & ML Workflow", "Project Modules", "Seven Key Features", "Screens & Output",
+        "Future Scope", "Conclusion"
+    ];
+
+    function showSlide(index) {
+        slides.forEach(s => s.classList.add('hidden'));
+        slides[index].classList.remove('hidden');
+        document.getElementById('currentSlideNum').textContent = index + 1;
+        document.getElementById('slideTopicBadge').textContent = topics[index];
+    }
+
+    function nextSlide() {
+        currentSlide = (currentSlide + 1) % slides.length;
+        showSlide(currentSlide);
+    }
+
+    function prevSlide() {
+        currentSlide = (currentSlide - 1 + slides.length) % slides.length;
+        showSlide(currentSlide);
+    }
+</script>
+{% endblock %}

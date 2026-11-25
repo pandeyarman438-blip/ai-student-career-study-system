@@ -1,0 +1,367 @@
+{% extends "base.html" %}
+
+{% block title %}Profile & Future Job Security - AI-Powered Student Career Study System{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header (Slide 5: Step 1 Student Input & Slide 9: Resume Analysis) -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center space-x-2 text-xs font-bold text-gold-400 uppercase tracking-widest mb-1">
+                <i class="fa-solid fa-user-graduate"></i>
+                <span>Profile Input & ATS Resume Audit</span>
+            </div>
+            <h1 class="text-2xl lg:text-3xl font-extrabold text-white">Student Profile & Career Security Scanner</h1>
+            <p class="text-xs sm:text-sm text-slate-400">Capture your skills, marks, academic goals, and optimize your resume for automated ATS recruiters.</p>
+        </div>
+    </div>
+
+    <!-- Live AI Evaluation Status Card (Immediately reacts to profile updates) -->
+    <div class="bg-gradient-to-r from-[#0c2621] via-[#0f342d] to-[#081e1a] border border-[#1b4d42] rounded-3xl p-5 shadow-xl">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="bg-[#081e1a] p-3.5 rounded-2xl border border-[#18463c]">
+                <span class="text-[10px] text-slate-400 uppercase font-bold">Target Role Match</span>
+                <div class="text-2xl font-black text-gold-400 mt-1" id="liveMatchPct">{{ profile.career_match_pct }}%</div>
+                <p class="text-[11px] text-slate-300 truncate" id="liveTargetRole">{{ profile.target_career }}</p>
+            </div>
+            <div class="bg-[#081e1a] p-3.5 rounded-2xl border border-[#18463c]">
+                <span class="text-[10px] text-slate-400 uppercase font-bold">Identified Skill Gaps</span>
+                <div class="text-2xl font-black text-amber-400 mt-1" id="liveSkillGaps">{{ profile.skill_gaps_count }} Skills</div>
+                <p class="text-[11px] text-slate-400">Addressed in Roadmap</p>
+            </div>
+            <div class="bg-[#081e1a] p-3.5 rounded-2xl border border-[#18463c]">
+                <span class="text-[10px] text-slate-400 uppercase font-bold">Future Job Security</span>
+                <div class="text-2xl font-black text-forest-400 mt-1" id="liveJobSec">{{ profile.job_security_score }}/100</div>
+                <p class="text-[11px] text-slate-400">AI Automation Resilient</p>
+            </div>
+            <div class="bg-[#081e1a] p-3.5 rounded-2xl border border-[#18463c]">
+                <span class="text-[10px] text-slate-400 uppercase font-bold">Academic Marks / GPA</span>
+                <div class="text-2xl font-black text-white mt-1">{{ profile.marks_percentage }}%</div>
+                <p class="text-[11px] text-slate-400">{{ profile.gpa }} CGPA</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Grid: Profile Form on Left (6 cols), Resume Analyzer on Right (6 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Student Profile Input Card (Slide 5: Step 1) -->
+        <div class="lg:col-span-6 bg-[#0c2621] border border-[#1a493f] rounded-3xl p-6 shadow-xl flex flex-col justify-between">
+            <div>
+                <h2 class="text-base font-bold text-white mb-1 flex items-center space-x-2">
+                    <i class="fa-solid fa-id-card text-gold-400"></i>
+                    <span>Student Profile & Tech Industry Target</span>
+                </h2>
+                <p class="text-xs text-slate-400 mb-5">Updating your skills and career targets dynamically recalculates matches and generates a customized study roadmap.</p>
+
+                <form id="profileForm" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Full Name *</label>
+                        <input type="text" id="profName" value="{{ profile.full_name }}" required class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+                    </div>
+
+                    <!-- Experience Tier Selector -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5">Current Student Experience Tier</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="profLevel" value="Beginner" class="hidden peer" {% if profile.experience_level == 'Beginner' %}checked{% endif %}>
+                                <div class="p-2.5 rounded-xl border border-[#1d5246] bg-[#061714] text-center peer-checked:bg-forest-600/30 peer-checked:border-forest-500 peer-checked:text-white transition">
+                                    <span class="block text-xs font-bold">🟢 Beginner</span>
+                                    <span class="text-[10px] text-slate-400">Foundations</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="profLevel" value="Intermediate" class="hidden peer" {% if profile.experience_level == 'Intermediate' %}checked{% endif %}>
+                                <div class="p-2.5 rounded-xl border border-[#1d5246] bg-[#061714] text-center peer-checked:bg-gold-500/30 peer-checked:border-gold-500 peer-checked:text-white transition">
+                                    <span class="block text-xs font-bold">🟡 Intermediate</span>
+                                    <span class="text-[10px] text-slate-400">Core Projects</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="profLevel" value="Pro" class="hidden peer" {% if profile.experience_level == 'Pro' %}checked{% endif %}>
+                                <div class="p-2.5 rounded-xl border border-[#1d5246] bg-[#061714] text-center peer-checked:bg-rose-600/30 peer-checked:border-rose-500 peer-checked:text-white transition">
+                                    <span class="block text-xs font-bold">🔴 Senior / Pro</span>
+                                    <span class="text-[10px] text-slate-400">FAANG & Systems</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">College/Institute</label>
+                            <input type="text" id="profUni" value="{{ profile.university }}" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Current Semester</label>
+                            <input type="text" id="profSemester" value="{{ profile.current_semester }}" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Cumulative GPA</label>
+                            <input type="number" step="0.01" id="profGPA" value="{{ profile.gpa }}" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Academic Marks (%)</label>
+                            <input type="number" step="0.1" id="profMarks" value="{{ profile.marks_percentage }}" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Major / Degree</label>
+                        <input type="text" id="profMajor" value="{{ profile.major }}" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Target Career Goal (All 10 Tech Tracks)</label>
+                        <select id="profCareer" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+                            {% for c in all_careers %}
+                            <option value="{{ c }}" {% if c == profile.target_career %}selected{% endif %}>{{ c }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Technical Skills with Clickable Chips -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-bold text-slate-300">Technical Skills (Comma separated)</label>
+                            <span class="text-[10px] text-gold-400">Click chips below to add</span>
+                        </div>
+                        <input type="text" id="profSkills" value="{{ profile.skills | join(', ') }}" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500 mb-2 font-mono">
+                        
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            {% set popular_chips = ["Python", "JavaScript", "TypeScript", "SQL", "C++", "Rust", "Docker", "Kubernetes", "AWS", "PyTorch", "React", "Node.js", "System Design", "Linux", "Git", "Data Structures", "Algorithms"] %}
+                            {% for chip in popular_chips %}
+                            <button type="button" onclick="toggleSkillChip('{{ chip }}')" class="px-2 py-0.5 rounded-lg bg-[#081e1a] text-slate-300 hover:text-white border border-[#18463c] text-[11px] transition">
+                                + {{ chip }}
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Weekly Study Target Hours</label>
+                        <input type="number" id="profWeeklyGoal" value="{{ profile.weekly_goal_hours }}" min="5" max="60" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Career Ambition / Bio</label>
+                        <textarea id="profBio" rows="2" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">{{ profile.bio }}</textarea>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit" id="saveProfBtn" class="w-full py-2.5 rounded-xl bg-forest-600 hover:bg-forest-500 text-white text-xs font-bold transition shadow-md shadow-forest-900/40 flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Save Profile & Recalculate Career Matches</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- AI Resume Health Analyzer (Slide 9: Future Scope - Resume Analysis) -->
+        <div class="lg:col-span-6 bg-[#0c2621] border border-[#1a493f] rounded-3xl p-6 shadow-xl flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 rounded-lg bg-gold-500/10 text-gold-400 flex items-center justify-center">
+                            <i class="fa-solid fa-file-invoice"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-white">AI ATS Resume & Keyword Analyzer</h2>
+                            <span class="text-[10px] uppercase font-bold text-forest-400">Recruiter Ready</span>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="text-xs text-slate-400 mb-3">Scans your resume for action verbs, measurable metrics, and target role keywords for top-tier hiring.</p>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-bold text-slate-300">Paste Your Experience / Project Bullet Points</label>
+                        <button type="button" onclick="loadSampleResume()" class="text-[11px] text-gold-400 hover:underline">Insert Sample Bullets</button>
+                    </div>
+                    <textarea id="resumeInput" rows="7" placeholder="Paste your resume work experience or project bullets here..." class="w-full bg-[#061714] border border-[#1d5246] rounded-2xl p-3 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-gold-500 font-mono"></textarea>
+                </div>
+
+                <div class="mt-3 flex justify-end">
+                    <button type="button" onclick="analyzeResume()" id="analyzeResumeBtn" class="px-5 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-xs font-bold shadow-lg shadow-gold-500/20 flex items-center space-x-2 transition">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Run AI Resume Audit</span>
+                    </button>
+                </div>
+
+                <!-- Results Section -->
+                <div id="resumeResults" class="hidden mt-5 pt-5 border-t border-[#18463c] space-y-4">
+                    <div class="flex items-center justify-between bg-[#081e1a] p-4 rounded-2xl border border-[#18463c]">
+                        <div>
+                            <span class="text-xs text-slate-400">Estimated ATS Score</span>
+                            <div class="text-2xl font-black text-gold-400 mt-0.5" id="resScore">-- / 100</div>
+                        </div>
+                        <span id="resGrade" class="px-3 py-1 rounded-full text-xs font-bold bg-forest-500/20 text-forest-300 border border-forest-500/30">
+                            Strong
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="bg-[#081e1a] p-3 rounded-xl border border-[#18463c]">
+                            <span class="text-[10px] text-slate-400 uppercase font-semibold">Action Verbs Found</span>
+                            <p class="font-extrabold text-forest-400 text-sm mt-0.5" id="resVerbsCount">0</p>
+                        </div>
+                        <div class="bg-[#081e1a] p-3 rounded-xl border border-[#18463c]">
+                            <span class="text-[10px] text-slate-400 uppercase font-semibold">Quantified Impact Metrics</span>
+                            <p class="font-extrabold text-gold-400 text-sm mt-0.5" id="resMetricsCount">0</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Target Keywords Detected:</span>
+                            <div class="flex flex-wrap gap-1.5 mt-1.5" id="resMatchedKws"></div>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-bold text-amber-400 uppercase tracking-wider">Missing High-Impact Keywords:</span>
+                            <div class="flex flex-wrap gap-1.5 mt-1.5" id="resMissingKws"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-[#081e1a] p-3.5 rounded-2xl border border-rose-500/20">
+                        <span class="text-xs font-bold text-rose-400 uppercase tracking-wide flex items-center space-x-1 mb-1.5">
+                            <i class="fa-solid fa-lightbulb"></i>
+                            <span>Actionable Improvement Plan:</span>
+                        </span>
+                        <ul class="text-xs text-slate-300 space-y-1 list-disc ml-4" id="resFixesList"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function toggleSkillChip(skillName) {
+        const input = document.getElementById('profSkills');
+        let currentSkills = input.value.split(',').map(s => s.trim()).filter(Boolean);
+        const idx = currentSkills.findIndex(s => s.toLowerCase() === skillName.toLowerCase());
+
+        if (idx >= 0) {
+            currentSkills.splice(idx, 1);
+        } else {
+            currentSkills.push(skillName);
+        }
+        input.value = currentSkills.join(', ');
+    }
+
+    document.getElementById('profileForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('saveProfBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Analyzing with ML Engine...</span>';
+
+        const full_name = document.getElementById('profName').value;
+        const university = document.getElementById('profUni').value;
+        const current_semester = document.getElementById('profSemester').value;
+        const gpa = document.getElementById('profGPA').value;
+        const marks_percentage = document.getElementById('profMarks').value;
+        const major = document.getElementById('profMajor').value;
+        const target_career = document.getElementById('profCareer').value;
+        const weekly_goal_hours = document.getElementById('profWeeklyGoal').value;
+        const skills = document.getElementById('profSkills').value;
+        const bio = document.getElementById('profBio').value;
+
+        const levelInput = document.querySelector('input[name="profLevel"]:checked');
+        const experience_level = levelInput ? levelInput.value : 'Intermediate';
+
+        try {
+            const res = await fetch('/api/profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    full_name, university, current_semester, gpa, marks_percentage,
+                    major, target_career, weekly_goal_hours, skills, bio, experience_level
+                })
+            });
+            const data = await res.json();
+            if (data.success) {
+                // Update live banner immediately
+                document.getElementById('liveMatchPct').textContent = `${data.career_match_pct}%`;
+                document.getElementById('liveSkillGaps').textContent = `${data.skill_gaps_count} Skills`;
+                document.getElementById('liveJobSec').textContent = `${data.job_security_score}/100`;
+                document.getElementById('liveTargetRole').textContent = data.target_career;
+
+                showToast(`Profile & Career Target updated! ${data.target_career} (${data.career_match_pct}% match, ${data.skill_gaps_count} gaps). Roadmap refreshed! 🚀`, 'success');
+                setTimeout(() => window.location.reload(), 900);
+            }
+        } catch (e) {
+            console.error(e);
+            showToast('Error updating profile. Please check console.', 'error');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>Save Profile & Recalculate Career Matches</span>';
+        }
+    });
+
+    function loadSampleResume() {
+        document.getElementById('resumeInput').value = 
+`- Engineered an AI-driven image classification pipeline using PyTorch and Scikit-Learn, boosting model inference accuracy to 94.2% across 20,000 benchmark images.
+- Designed and deployed scalable REST APIs with Docker and Flask, serving 15,000 daily requests with an average response time of 65ms.
+- Optimized PostgreSQL relational queries with custom composite indexing, reducing database CPU latency by 42%.
+- Collaborated with 4 cross-functional engineers using Git and Agile Scrum methodologies to deliver release milestones on time.`;
+        showToast('Sample bullet points loaded.', 'info');
+    }
+
+    async function analyzeResume() {
+        const text = document.getElementById('resumeInput').value.trim();
+        if (!text) {
+            showToast('Please paste your resume text first.', 'error');
+            return;
+        }
+
+        const btn = document.getElementById('analyzeResumeBtn');
+        btn.disabled = true;
+        btn.textContent = 'Auditing...';
+
+        try {
+            const res = await fetch('/api/resume/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ resume_text: text })
+            });
+            const data = await res.json();
+            if (data.success) {
+                const a = data.analysis;
+                const resSec = document.getElementById('resumeResults');
+                resSec.classList.remove('hidden');
+
+                document.getElementById('resScore').textContent = `${a.score} / 100`;
+                document.getElementById('resGrade').textContent = a.ats_grade;
+                document.getElementById('resVerbsCount').textContent = `${a.action_verbs_count} detected`;
+                document.getElementById('resMetricsCount').textContent = `${a.metrics_count} quantified`;
+
+                const matchedDiv = document.getElementById('resMatchedKws');
+                matchedDiv.innerHTML = a.matched_keywords.map(k => `<span class="px-2 py-0.5 rounded-md bg-forest-500/10 text-forest-300 border border-forest-500/20 text-xs">✓ ${k}</span>`).join('') || '<span class="text-xs text-slate-400">None detected</span>';
+
+                const missingDiv = document.getElementById('resMissingKws');
+                missingDiv.innerHTML = a.missing_keywords.map(k => `<span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/20 text-xs">+ ${k}</span>`).join('') || '<span class="text-xs text-forest-400">Complete!</span>';
+
+                const fixesList = document.getElementById('resFixesList');
+                fixesList.innerHTML = a.critical_fixes.map(f => `<li>${f}</li>`).join('');
+
+                showToast('Resume ATS audit complete! 🎯', 'success');
+            }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Run AI Resume Audit';
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Career Roadmaps & Resource Vault - EduPulse AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center space-x-2 text-xs font-semibold text-amber-400 uppercase tracking-wider mb-1">
+                <i class="fa-solid fa-route"></i>
+                <span>Curated Industry Tracks</span>
+            </div>
+            <h1 class="text-2xl lg:text-3xl font-extrabold text-white">Career Roadmaps & Learning Resource Vault</h1>
+            <p class="text-sm text-slate-400">Step-by-step verified learning paths, certified courses, and project blueprints.</p>
+        </div>
+        <div class="flex items-center space-x-2">
+            <span class="text-xs text-slate-400 font-medium">Click any track to inspect milestones</span>
+        </div>
+    </div>
+
+    <!-- Roadmaps Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for career in careers %}
+        <div class="bg-[#111827] border border-[#1e293b] rounded-3xl p-6 hover:border-amber-500/40 transition duration-300 shadow-lg flex flex-col justify-between group">
+            <div>
+                <!-- Top Header -->
+                <div class="flex items-start justify-between mb-4">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-{{ career.icon }}"></i>
+                    </div>
+                    <span class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                        {{ career.growth_outlook }}
+                    </span>
+                </div>
+
+                <h3 class="text-lg font-bold text-white group-hover:text-amber-300 transition-colors">{{ career.title }}</h3>
+                <p class="text-xs font-semibold text-emerald-400 mt-0.5">{{ career.salary_range }}</p>
+                <p class="text-xs text-slate-400 mt-2 leading-relaxed">{{ career.description }}</p>
+
+                <!-- Core Skills Badges -->
+                <div class="mt-4">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Core Technologies:</span>
+                    <div class="flex flex-wrap gap-1.5 mt-1.5">
+                        {% for skill in career.core_skills[:5] %}
+                        <span class="text-[11px] px-2 py-0.5 rounded-md bg-[#162032] border border-[#233352] text-slate-300">
+                            {{ skill }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- 4 Roadmap Steps -->
+                <div class="mt-5 space-y-2.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Curriculum Milestones:</span>
+                    {% for step in career.roadmap %}
+                    <div class="p-2.5 rounded-xl bg-[#162032] border border-[#233352] text-xs">
+                        <span class="font-bold text-slate-200 text-[11px]">{{ step.step }}:</span>
+                        <p class="text-[11px] text-slate-400 mt-0.5">{{ step.desc }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Certifications -->
+                <div class="mt-4 p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs">
+                    <span class="text-[10px] uppercase font-bold text-indigo-400 flex items-center space-x-1">
+                        <i class="fa-solid fa-award"></i>
+                        <span>Target Certification</span>
+                    </span>
+                    <p class="text-[11px] text-slate-300 mt-0.5 font-medium">{{ career.recommended_certs[0] }}</p>
+                </div>
+            </div>
+
+            <!-- Action Button -->
+            <div class="mt-6 pt-4 border-t border-[#1e293b]">
+                <button onclick="enrollRoadmapDirect('{{ career.id }}')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white text-xs font-bold shadow-md shadow-amber-600/20 flex items-center justify-center space-x-2 transition active:scale-95">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    <span>Enroll & Add to Study Plan</span>
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function enrollRoadmapDirect(careerId) {
+        try {
+            const res = await fetch('/api/roadmaps/enroll', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ career_id: careerId })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(`Track Activated! ${data.imported_count} roadmap tasks imported to your planner. 🎯`, 'success');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Failed to enroll track.', 'error');
+        }
+    }
+</script>
+{% endblock %}
