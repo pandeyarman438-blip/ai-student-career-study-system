@@ -205,10 +205,15 @@
                                 </div>
                             </div>
 
-                            <a href="{{ vid.url }}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold flex-shrink-0 flex items-center space-x-1.5 transition shadow">
-                                <i class="fa-solid fa-play text-[9px]"></i>
-                                <span>Watch</span>
-                            </a>
+                            <div class="flex items-center space-x-1.5 flex-shrink-0">
+                                <button type="button" onclick="openVideoPlayer('{{ vid.url }}', '{{ vid.title|replace("'", "\\'") }}', '{{ vid.channel|replace("'", "\\'") }}')" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold flex items-center space-x-1.5 transition shadow">
+                                    <i class="fa-solid fa-play text-[9px]"></i>
+                                    <span>Watch</span>
+                                </button>
+                                <a href="{{ vid.url }}" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded-lg bg-[#081e1a] hover:bg-[#143d35] text-slate-300 hover:text-white border border-[#1d5246] text-[10px] transition" title="Open directly on YouTube">
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                </a>
+                            </div>
                         </div>
                         {% else %}
                         <div class="text-xs text-slate-400 col-span-2 py-2">
@@ -413,10 +418,15 @@
                                                     <span>${v.badge || 'Recommended'}</span>
                                                 </div>
                                             </div>
-                                            <a href="${v.url}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-[10px] font-bold flex-shrink-0 flex items-center space-x-1 shadow">
-                                                <i class="fa-solid fa-play text-[8px]"></i>
-                                                <span>Watch</span>
-                                            </a>
+                                            <div class="flex items-center space-x-1.5 flex-shrink-0">
+                                                <button type="button" onclick="openVideoPlayer('${v.url}', '${v.title.replace(/'/g, "\\'")}', '${v.channel.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-[10px] font-bold flex items-center space-x-1 shadow">
+                                                    <i class="fa-solid fa-play text-[8px]"></i>
+                                                    <span>Watch</span>
+                                                </button>
+                                                <a href="${v.url}" target="_blank" rel="noopener noreferrer" class="p-1 rounded bg-[#081e1a] text-slate-300 hover:text-white border border-[#1d5246] text-[10px]" title="Open on YouTube">
+                                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                                </a>
+                                            </div>
                                         </div>
                                     `).join('')}
                                 </div>

@@ -85,11 +85,15 @@
                         <i class="fa-solid fa-circle-check text-xs"></i>
                         <span>100% Free Video Course</span>
                     </span>
-                    <a href="{{ p.url }}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition flex items-center space-x-1.5 shadow-md shadow-red-900/30">
-                        <i class="fa-solid fa-play text-[10px]"></i>
-                        <span>Watch Playlist</span>
-                        <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
-                    </a>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" onclick="openVideoPlayer('{{ p.url }}', '{{ p.title|replace("'", "\\'") }}', '{{ p.channel|replace("'", "\\'") }}')" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition flex items-center space-x-1.5 shadow-md shadow-red-900/30">
+                            <i class="fa-solid fa-play text-[10px]"></i>
+                            <span>Watch Here</span>
+                        </button>
+                        <a href="{{ p.url }}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-[#081e1a] hover:bg-[#133831] text-slate-200 border border-[#1d5246] text-xs font-bold transition flex items-center space-x-1" title="Open on YouTube">
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                        </a>
+                    </div>
                 </div>
             </div>
             {% endfor %}

@@ -58,6 +58,62 @@ function closeModal(modalId) {
     if (modal) modal.classList.add('hidden');
 }
 
+function getYouTubeEmbedUrl(rawUrl) {
+    try {
+        const u = new URL(rawUrl);
+        if (u.searchParams.has('list')) {
+            return `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(u.searchParams.get('list'))}&autoplay=1`;
+        }
+        if (u.searchParams.has('v')) {
+            return `https://www.youtube.com/embed/${encodeURIComponent(u.searchParams.get('v'))}?autoplay=1`;
+        }
+        if (u.hostname.includes('youtu.be')) {
+            const vid = u.pathname.replace('/', '');
+            return `https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1`;
+        }
+    } catch (e) {}
+    return rawUrl;
+}
+
+function openVideoPlayer(url, title = 'Course Video', channel = 'YouTube') {
+    const modal = document.getElementById('videoPlayerModal');
+    const iframe = document.getElementById('vpIframe');
+    const titleEl = document.getElementById('vpTitle');
+    const chanEl = document.getElementById('vpChannel');
+    const directEl = document.getElementById('vpDirectLink');
+    const searchEl = document.getElementById('vpSearchLink');
+    if (!modal || !iframe) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+        return;
+    }
+    titleEl.textContent = title;
+    chanEl.textContent = channel;
+    directEl.href = url;
+    searchEl.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(title + ' ' + channel)}`;
+    iframe.src = getYouTubeEmbedUrl(url);
+    modal.classList.remove('hidden');
+}
+
+function closeVideoPlayer() {
+    const modal = document.getElementById('videoPlayerModal');
+    const iframe = document.getElementById('vpIframe');
+    if (iframe) iframe.src = '';
+    if (modal) modal.classList.add('hidden');
+}
+
+function toggleNotifDropdown() {
+    const dd = document.getElementById('notifDropdown');
+    if (dd) dd.classList.toggle('hidden');
+}
+
+document.addEventListener('click', (e) => {
+    const wrapper = document.getElementById('notifWrapper');
+    const dd = document.getElementById('notifDropdown');
+    if (wrapper && dd && !wrapper.contains(e.target)) {
+        dd.classList.add('hidden');
+    }
+});
+
 // Close modal when clicking outside
 window.addEventListener('click', (e) => {
     ['quickTaskModal', 'addSubjectModal'].forEach(id => {

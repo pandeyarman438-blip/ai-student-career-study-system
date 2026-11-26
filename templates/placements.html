@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Placement & CTC Offer Tracker - EduPulse AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <div class="flex items-center space-x-2 text-xs font-bold text-gold-400 uppercase tracking-widest mb-1">
+                <i class="fa-solid fa-briefcase"></i>
+                <span>Campus & Off-Campus Placement Pipeline</span>
+            </div>
+            <h1 class="text-2xl lg:text-3xl font-extrabold text-white">Placement & CTC Offer Tracker</h1>
+            <p class="text-xs sm:text-sm text-slate-400">Track every target company, package offered, interview stage, and preparation notes in one place.</p>
+        </div>
+        <button type="button" onclick="openModal('addPlacementModal')" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-xs font-extrabold shadow-lg transition flex items-center space-x-2 self-start md:self-auto">
+            <i class="fa-solid fa-plus"></i>
+            <span>Add Company Application</span>
+        </button>
+    </div>
+
+    <!-- Pipeline Summary Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {% for s in stages %}
+        <div class="bg-[#0c2621] border border-[#1a493f] p-3.5 rounded-2xl">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block truncate">{{ s }}</span>
+            <div class="text-2xl font-black mt-1 {% if s == 'Offer Received' %}text-emerald-400{% elif s == 'Technical Round' %}text-gold-400{% else %}text-white{% endif %}">
+                {{ stage_counts[s] }}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Applications Table -->
+    <div class="bg-[#0c2621] border border-[#1a493f] rounded-3xl p-6 shadow-xl">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-white flex items-center space-x-2">
+                <i class="fa-solid fa-building-columns text-forest-400"></i>
+                <span>Tracked Applications ({{ applications|length }})</span>
+            </h2>
+            <a href="{{ url_for('job_assessment_page') }}" class="text-xs font-bold text-gold-400 hover:underline">
+                View Role CTC Benchmarks &rarr;
+            </a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="border-b border-[#18463c] text-slate-400 uppercase text-[10px]">
+                        <th class="py-3 px-3">Company</th>
+                        <th class="py-3 px-3">Role</th>
+                        <th class="py-3 px-3">Package / Stipend</th>
+                        <th class="py-3 px-3">Current Stage</th>
+                        <th class="py-3 px-3">Target Date</th>
+                        <th class="py-3 px-3">Prep Notes</th>
+                        <th class="py-3 px-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#163f37]">
+                    {% for app in applications %}
+                    <tr class="hover:bg-[#081e1a] transition" id="app-row-{{ app.id }}">
+                        <td class="py-3.5 px-3 font-extrabold text-white">{{ app.company_name }}</td>
+                        <td class="py-3.5 px-3 text-slate-200">{{ app.role_title }}</td>
+                        <td class="py-3.5 px-3 font-bold text-forest-400">{{ app.package_lpa }}</td>
+                        <td class="py-3.5 px-3">
+                            <select onchange="updateStage({{ app.id }}, this.value)" class="bg-[#061714] border border-[#1d5246] rounded-lg px-2.5 py-1 text-xs font-semibold text-gold-300 focus:outline-none">
+                                {% for s in stages %}
+                                <option value="{{ s }}" {% if app.stage == s %}selected{% endif %}>{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td class="py-3.5 px-3 text-slate-400">{{ app.deadline or '-' }}</td>
+                        <td class="py-3.5 px-3 text-slate-300 max-w-xs">{{ app.notes or '-' }}</td>
+                        <td class="py-3.5 px-3 text-right">
+                            <button type="button" onclick="deleteApplication({{ app.id }})" class="text-rose-400 hover:text-rose-300 p-1.5 rounded-lg hover:bg-rose-950/40 transition" title="Remove">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-slate-400">No applications added yet. Click "Add Company Application" to start tracking!</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Add Placement Application Modal -->
+<div id="addPlacementModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm hidden p-4">
+    <div class="bg-[#0c2621] border border-[#1d5246] w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
+        <button type="button" onclick="closeModal('addPlacementModal')" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+            <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+        <h3 class="text-lg font-bold text-white mb-1 flex items-center space-x-2">
+            <i class="fa-solid fa-briefcase text-gold-400"></i>
+            <span>Track New Company</span>
+        </h3>
+        <p class="text-xs text-slate-400 mb-4">Add a target company, role, and expected CTC package.</p>
+
+        <form id="addPlacementForm" class="space-y-3.5">
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Company Name *</label>
+                <input type="text" id="plcCompany" required placeholder="e.g. Nvidia, Amazon, Flipkart" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Role Title *</label>
+                <input type="text" id="plcRole" required placeholder="e.g. AI/ML Engineer (SDE-1)" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Package (CTC)</label>
+                    <input type="text" id="plcPkg" value="18.0 LPA" placeholder="e.g. 18.0 LPA" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Stage</label>
+                    <select id="plcStage" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+                        {% for s in stages %}
+                        <option value="{{ s }}">{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Next Interview / Deadline</label>
+                <input type="date" id="plcDeadline" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Preparation Notes</label>
+                <input type="text" id="plcNotes" placeholder="e.g. Focus on Graphs, PyTorch, SQL" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-forest-500">
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button type="button" onclick="closeModal('addPlacementModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white bg-[#0f2e28]">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl text-xs font-extrabold text-slate-950 bg-gold-500 hover:bg-gold-400 transition">Save Application</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('addPlacementForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const payload = {
+            company_name: document.getElementById('plcCompany').value.trim(),
+            role_title: document.getElementById('plcRole').value.trim(),
+            package_lpa: document.getElementById('plcPkg').value.trim(),
+            stage: document.getElementById('plcStage').value,
+            deadline: document.getElementById('plcDeadline').value,
+            notes: document.getElementById('plcNotes').value.trim()
+        };
+        const res = await fetch('/api/placements', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast('Company application added!', 'success');
+            setTimeout(() => window.location.reload(), 500);
+        } else {
+            showToast(data.error || 'Error saving', 'error');
+        }
+    });
+
+    async function updateStage(id, stage) {
+        const res = await fetch(`/api/placements/${id}/stage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ stage })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast(`Stage updated to ${stage}`, 'success');
+            setTimeout(() => window.location.reload(), 500);
+        }
+    }
+
+    async function deleteApplication(id) {
+        const res = await fetch(`/api/placements/${id}/delete`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            showToast('Application removed.', 'info');
+            const row = document.getElementById(`app-row-${id}`);
+            if (row) row.remove();
+        }
+    }
+</script>
+{% endblock %}

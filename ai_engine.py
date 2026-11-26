@@ -11,7 +11,9 @@ Step 5: AI Assistant & Resume Analysis (Slide 8 & 9)
 import json
 import re
 import os
+import random
 from datetime import datetime, timedelta
+from career_data import ROLE_PACKAGES, MOCK_TEST_QUESTIONS
 
 # ==============================================================================
 # 10 COMPREHENSIVE TECH INDUSTRY CAREER TRACKS
@@ -351,6 +353,33 @@ CAREER_PROFILES = [
     }
 ]
 
+# Attach structured role packages to every career profile
+for _cp in CAREER_PROFILES:
+    _cp["packages"] = ROLE_PACKAGES.get(_cp["id"], {
+        "intern_stipend_inr": "INR 30K - 80K / mo",
+        "intern_stipend_usd": "$5,000 - $8,000 / mo",
+        "fresher_inr": "INR 8 - 14 LPA",
+        "fresher_min_lpa": 8.0,
+        "fresher_max_lpa": 14.0,
+        "mid_inr": "INR 16 - 28 LPA",
+        "mid_min_lpa": 16.0,
+        "mid_max_lpa": 28.0,
+        "senior_inr": "INR 30 - 55+ LPA",
+        "senior_min_lpa": 30.0,
+        "senior_max_lpa": 55.0,
+        "fresher_usd": "$95K - $130K",
+        "fresher_min_usd": 95,
+        "fresher_max_usd": 130,
+        "mid_usd": "$130K - $175K",
+        "mid_min_usd": 130,
+        "mid_max_usd": 175,
+        "senior_usd": "$180K - $260K+",
+        "senior_min_usd": 180,
+        "senior_max_usd": 260,
+        "perk_highlights": "Performance Bonus + Stock Options",
+        "top_recruiters_india": ["Google", "Microsoft", "Amazon"]
+    })
+
 # Quick lookup map by career ID
 CAREER_MAP = {c["id"]: c for c in CAREER_PROFILES}
 
@@ -611,14 +640,14 @@ FAMOUS_YOUTUBE_PLAYLISTS = [
         "badge": "Top Recommended DSA"
     },
     {
-        "title": "NeetCode 150 & Blind 75 LeetCode Solutions",
-        "channel": "NeetCode",
+        "title": "Algorithms & Problem Solving (Abdul Bari)",
+        "channel": "Abdul Bari",
         "category": "Algorithms & Problem Solving",
         "level": "Intermediate to Pro",
-        "videos_count": "150+ High-Yield Problems",
-        "url": "https://www.youtube.com/playlist?list=PLot-Xpze53lf5C3HSjCnyFghlW0G1QKXo",
-        "description": "Essential coding interview patterns (Sliding Window, Two Pointers, Monotonic Stack, Backtracking, Graphs) explained with visual diagrams.",
-        "badge": "FAANG Favorite"
+        "videos_count": "80+ Core Lectures",
+        "url": "https://www.youtube.com/playlist?list=PLDN4rrl48XKpZkf03iYFl-O29szjTrs_O",
+        "description": "Essential computer science algorithms (Divide & Conquer, Greedy, Dynamic Programming, Graph Algorithms, Backtracking) explained clearly.",
+        "badge": "FAANG & Exam Favorite"
     },
     {
         "title": "Machine Learning by Andrew Ng & DeepLearning.AI",
@@ -671,13 +700,13 @@ FAMOUS_YOUTUBE_PLAYLISTS = [
         "badge": "Top Cloud & DevOps"
     },
     {
-        "title": "Free Ethical Hacking & Linux for Beginners",
-        "channel": "NetworkChuck",
+        "title": "Full Ethical Hacking & Network Penetration Testing",
+        "channel": "freeCodeCamp.org / The Cyber Mentor",
         "category": "Cybersecurity & Networking",
         "level": "Basic to Intermediate",
-        "videos_count": "Hands-On Labs & Tutorials",
-        "url": "https://www.youtube.com/playlist?list=PLS1QulWo1RIZvy07vT-p4xUf2Yy7-v0iH",
-        "description": "Learn Kali Linux terminal, Wireshark packet capture, port scanning with Nmap, password cracking, and foundational network defense.",
+        "videos_count": "15-Hour Complete Course",
+        "url": "https://www.youtube.com/watch?v=3Kq1MIfTWCE",
+        "description": "Learn Linux fundamentals, Wireshark packet capture, port scanning with Nmap, Burp Suite, and practical penetration testing.",
         "badge": "Best Practical Cyber"
     },
     {
@@ -696,7 +725,7 @@ FAMOUS_YOUTUBE_PLAYLISTS = [
         "category": "System Design & Architecture",
         "level": "Intermediate to Pro",
         "videos_count": "FAANG System Design Series",
-        "url": "https://www.youtube.com/playlist?list=PLMC9HnG_SREK2x5_L1g_w9fO3t0v3hP4e",
+        "url": "https://www.youtube.com/playlist?list=PLMCXHnjXnTnvo6alSjVkgxV-VH6EPyvoX",
         "description": "Learn how to architect WhatsApp, Netflix, and Uber: caching strategies (Redis), message queues (Kafka), load balancers, and database sharding.",
         "badge": "Must Watch for L4/L5"
     }
@@ -1294,16 +1323,9 @@ def get_youtube_curated_for_week(week_title, career_id=""):
                 "badge": "Top Tech Placement Standard"
             },
             {
-                "title": "NeetCode 150 - Core LeetCode Patterns",
-                "channel": "NeetCode",
-                "url": "https://www.youtube.com/playlist?list=PLot-Xpze53lf5C3HSjCnyFghlW0G1QKXo",
-                "type": "150 Hand-Picked FAANG Problems",
-                "badge": "FAANG Interview Favorite"
-            },
-            {
                 "title": "Algorithms Analysis & Design",
                 "channel": "Abdul Bari",
-                "url": "https://www.youtube.com/playlist?list=PLDN4rrl48X7ZgM_c7bY1xVbQnOq7H1Ld6",
+                "url": "https://www.youtube.com/playlist?list=PLDN4rrl48XKpZkf03iYFl-O29szjTrs_O",
                 "type": "Classic Computer Science Theory",
                 "badge": "University Exam Standard"
             }
@@ -1351,18 +1373,18 @@ def get_youtube_curated_for_week(week_title, career_id=""):
     if any(k in wt for k in ["vision", "cnn", "image"]):
         return [
             {
-                "title": "Computer Vision Course with OpenCV & PyTorch",
+                "title": "Computer Vision Course with OpenCV & Python",
                 "channel": "freeCodeCamp.org",
                 "url": "https://www.youtube.com/watch?v=oXlwWbU8l2o",
                 "type": "Full Computer Vision Course",
                 "badge": "Practical Vision Masterclass"
             },
             {
-                "title": "YOLOv8 Complete Object Detection Guide",
-                "channel": "Nicolai Nielsen",
-                "url": "https://www.youtube.com/playlist?list=PLkz_y2422VYZ38FhCg0LwsbW6y3nI9R-A",
-                "type": "Real-time Detection & Segmentation",
-                "badge": "Modern YOLO Guide"
+                "title": "Neural Networks: Zero to Hero (Vision & Deep Nets)",
+                "channel": "Andrej Karpathy",
+                "url": "https://www.youtube.com/playlist?list=PLAqhIrjkxbuWI23v9cThsA9GvCAUhRvKZ",
+                "type": "Deep Neural Nets in PyTorch",
+                "badge": "Top AI Research Series"
             }
         ]
 
@@ -1396,9 +1418,9 @@ def get_youtube_curated_for_week(week_title, career_id=""):
                 "badge": "Top Rated by Students"
             },
             {
-                "title": "Next.js 14 Full Course - App Router",
+                "title": "Next.js Full Stack Project with React",
                 "channel": "Dave Gray",
-                "url": "https://www.youtube.com/playlist?list=PL0Zuz27SZ-6PrE9srvEn8jS35unGTETXb",
+                "url": "https://www.youtube.com/playlist?list=PL0Zuz27SZ-6PCLz7VMP2QQdeKa83rshe5",
                 "type": "Complete Next.js Server Components",
                 "badge": "Modern Production Stack"
             }
@@ -1465,18 +1487,18 @@ def get_youtube_curated_for_week(week_title, career_id=""):
     if any(k in wt for k in ["linux", "shell automation", "posix", "kernel module"]):
         return [
             {
-                "title": "Linux for Beginners Full Course",
+                "title": "Introduction to Linux - Full Course for Beginners",
                 "channel": "freeCodeCamp.org",
-                "url": "https://www.youtube.com/watch?v=sWbANNq4068",
+                "url": "https://www.youtube.com/watch?v=sWbUDq4S6Y8",
                 "type": "Command Line & Shell Automation",
                 "badge": "Essential Systems Skill"
             },
             {
-                "title": "Linux Kernel & Low-Level Programming",
-                "channel": "Low Level Learning",
-                "url": "https://www.youtube.com/playlist?list=PLiwt1iVUe5C7V-v3r9YjG-51nB0f1pQ8H",
-                "type": "Memory, C & Kernel Internals",
-                "badge": "Deep Hardware Intuition"
+                "title": "C++ & Low-Level Systems Internals",
+                "channel": "The Cherno",
+                "url": "https://www.youtube.com/playlist?list=PLlrATfBNZ98dudnM48yfGUldqGD0S4FFb",
+                "type": "Memory, C++ & Systems",
+                "badge": "Deep Systems Intuition"
             }
         ]
 
@@ -1493,7 +1515,7 @@ def get_youtube_curated_for_week(week_title, career_id=""):
             {
                 "title": "Complete DevOps Bootcamp",
                 "channel": "Kunal Kushwaha",
-                "url": "https://www.youtube.com/playlist?list=PL9gnSGHSqcnqFYX9MmWn8bA52g_sM6BvS",
+                "url": "https://www.youtube.com/playlist?list=PL9gnSGHSqcnoqBXdMwUTRod4Gi3eac2Ak",
                 "type": "Hands-On Open Source & Cloud",
                 "badge": "Massive Community Favorite"
             }
@@ -1503,18 +1525,18 @@ def get_youtube_curated_for_week(week_title, career_id=""):
     if any(k in wt for k in ["spark", "distributed computing", "snowflake", "bigquery", "airflow", "pipeline orchestration", "dbt", "data transformation"]):
         return [
             {
-                "title": "Data Engineering Complete Roadmap",
-                "channel": "Seattle Data Guy",
-                "url": "https://www.youtube.com/playlist?list=PLpdmD44_A2bH7F-N1z9n39dCgE8_b3k6B",
-                "type": "Modern Data Stack (Spark/Airflow/dbt)",
+                "title": "Data Analytics & SQL Engineering Bootcamp",
+                "channel": "Alex The Analyst",
+                "url": "https://www.youtube.com/playlist?list=PLUaB-1hjhk8FE_XZ87vPPSfHqb6OcM0cF",
+                "type": "SQL, Warehousing & Pipelines",
                 "badge": "Top Data Engineering Hub"
             },
             {
-                "title": "End-to-End Data Engineering Project Bootcamp",
-                "channel": "Darshil Parmar",
-                "url": "https://www.youtube.com/playlist?list=PLBJe2JYIGvhg3P21q1q5yvH1o2eC4y_o3",
-                "type": "Real-World Pipeline Portfolio",
-                "badge": "Hands-On Placement Project"
+                "title": "Apache Kafka & Event Streaming Architecture",
+                "channel": "Hussein Nasser",
+                "url": "https://www.youtube.com/watch?v=R873BlNVUB4",
+                "type": "Real-World Streaming Pipeline",
+                "badge": "Hands-On Data Systems"
             }
         ]
 
@@ -1522,18 +1544,18 @@ def get_youtube_curated_for_week(week_title, career_id=""):
     if any(k in wt for k in ["security", "penetration", "owasp", "network protocols", "packet capture", "wireshark", "siem", "splunk", "threat detection", "incident response", "forensics"]):
         return [
             {
-                "title": "Practical Networking & Ethical Hacking",
-                "channel": "NetworkChuck",
-                "url": "https://www.youtube.com/playlist?list=PLIhvC56v63IJVXv0GJcl9vO5bdNmzvJJn",
+                "title": "Full Ethical Hacking Course - Network Penetration Testing",
+                "channel": "freeCodeCamp.org / The Cyber Mentor",
+                "url": "https://www.youtube.com/watch?v=3Kq1MIfTWCE",
                 "type": "Wireshark, Nmap & Cyber Security",
-                "badge": "Best Visual Cyber Channel"
+                "badge": "Best Visual Cyber Course"
             },
             {
-                "title": "Web Application Penetration Testing",
-                "channel": "John Hammond",
-                "url": "https://www.youtube.com/playlist?list=PL1H1sBF1VAKV4z7mJ3yA0X9MvK7t6yB8e",
+                "title": "Ethical Hacking in 12 Hours - Full Course",
+                "channel": "The Cyber Mentor",
+                "url": "https://www.youtube.com/watch?v=fNzpcB7ODxQ",
                 "type": "CTF Walkthroughs & OWASP Vulnerabilities",
-                "badge": "Top Red-Team Hacker"
+                "badge": "Top Red-Team Course"
             }
         ]
 
@@ -1550,7 +1572,7 @@ def get_youtube_curated_for_week(week_title, career_id=""):
             {
                 "title": "Rust Programming Full Course",
                 "channel": "freeCodeCamp.org",
-                "url": "https://www.youtube.com/watch?v=BpPEoQ4jflU",
+                "url": "https://www.youtube.com/watch?v=BpPEoZW5IiY",
                 "type": "Memory Safety & Concurrency",
                 "badge": "Modern Systems Language"
             }
@@ -1560,18 +1582,18 @@ def get_youtube_curated_for_week(week_title, career_id=""):
     if any(k in wt for k in ["mobile", "dart", "kotlin", "swift", "declarative ui", "flutter"]):
         return [
             {
-                "title": "Modern Android Development with Jetpack Compose",
-                "channel": "Philipp Lackner",
-                "url": "https://www.youtube.com/playlist?list=PLQkwcJG4YTCSpJ2NLhDTHEG6XdV4N1S20",
-                "type": "Clean Architecture & Kotlin",
-                "badge": "Android Masterclass"
-            },
-            {
-                "title": "Flutter & Dart Complete Course",
+                "title": "Flutter & Dart Complete Course (37 Hours)",
                 "channel": "freeCodeCamp.org",
-                "url": "https://www.youtube.com/watch?v=VPvVD8t02E8",
+                "url": "https://www.youtube.com/watch?v=VPvVD8t02U8",
                 "type": "Cross-Platform iOS & Android",
                 "badge": "Complete App Bootcamp"
+            },
+            {
+                "title": "React & Mobile UI Foundations",
+                "channel": "freeCodeCamp.org",
+                "url": "https://www.youtube.com/watch?v=bMknfKXIFA8",
+                "type": "Declarative Component Architecture",
+                "badge": "UI State Masterclass"
             }
         ]
 
@@ -1598,18 +1620,18 @@ def get_youtube_curated_for_week(week_title, career_id=""):
     if any(k in wt for k in ["game", "graphics", "unreal", "shaders", "opengl", "vulkan", "physics"]):
         return [
             {
-                "title": "Game Engine Architecture in C++",
-                "channel": "The Cherno",
-                "url": "https://www.youtube.com/playlist?list=PLlrATfBNZ98edc5GUnIHzChGO53oPE86x",
-                "type": "Building a 3D Game Engine From Scratch",
-                "badge": "Legendary Graphics Series"
+                "title": "Unreal Engine 5 - Full Course for Beginners",
+                "channel": "freeCodeCamp.org",
+                "url": "https://www.youtube.com/watch?v=6UlU_FsicK8",
+                "type": "Complete UE5 & 3D Game Dev",
+                "badge": "AAA Game Development"
             },
             {
-                "title": "Unreal Engine 5 C++ Developer: Learn C++ & Make Video Games",
-                "channel": "freeCodeCamp.org",
-                "url": "https://www.youtube.com/watch?v=gQmt0Q8SU78",
-                "type": "Complete UE5 C++ Bootcamp",
-                "badge": "AAA Game Development"
+                "title": "C++ Foundations for Game Engines",
+                "channel": "The Cherno",
+                "url": "https://www.youtube.com/playlist?list=PLlrATfBNZ98dudnM48yfGUldqGD0S4FFb",
+                "type": "Systems & Graphics C++",
+                "badge": "Legendary C++ Series"
             }
         ]
 
@@ -1617,18 +1639,18 @@ def get_youtube_curated_for_week(week_title, career_id=""):
     if any(k in wt for k in ["product", "prd", "agile", "discovery", "a/b test", "gtm"]):
         return [
             {
-                "title": "Product Management Mock Interviews & Frameworks",
-                "channel": "Exponent",
-                "url": "https://www.youtube.com/playlist?list=PL-2fk_wZ47mc7h8f7z_64Q-F25JqU-G9-",
-                "type": "Google & Meta PM Case Rounds",
+                "title": "System Design & Architecture for Technical PMs",
+                "channel": "Gaurav Sen",
+                "url": "https://www.youtube.com/playlist?list=PLMCXHnjXnTnvo6alSjVkgxV-VH6EPyvoX",
+                "type": "Technical Literacy & Trade-Offs",
                 "badge": "FAANG PM Standard"
             },
             {
-                "title": "Product Strategy & Metric Design",
-                "channel": "Product School",
-                "url": "https://www.youtube.com/playlist?list=PL01XbT7xQYxI6wXWb3U3v3Q7_eGvK9o7J",
-                "type": "Executive Product Masterclasses",
-                "badge": "Industry Leaders"
+                "title": "SQL & Data Analytics for Product Decisions",
+                "channel": "Alex The Analyst",
+                "url": "https://www.youtube.com/playlist?list=PLUaB-1hjhk8FE_XZ87vPPSfHqb6OcM0cF",
+                "type": "Funnel, Retention & Metrics",
+                "badge": "Data-Driven PM"
             }
         ]
 
@@ -1638,14 +1660,14 @@ def get_youtube_curated_for_week(week_title, career_id=""):
             {
                 "title": "System Design Primer & High-Scale Architecture",
                 "channel": "Gaurav Sen",
-                "url": "https://www.youtube.com/playlist?list=PLMC9HnG_SREK2x5_L1g_w9fO3t0v3hP4e",
+                "url": "https://www.youtube.com/playlist?list=PLMCXHnjXnTnvo6alSjVkgxV-VH6EPyvoX",
                 "type": "Distributed Systems Primer",
                 "badge": "Senior Interview Essential"
             },
             {
-                "title": "Software Engineering Project Presentation & Viva Defense",
+                "title": "Distributed Architecture & Streaming Systems",
                 "channel": "Hussein Nasser",
-                "url": "https://www.youtube.com/watch?v=eM1X_H1C_O8",
+                "url": "https://www.youtube.com/watch?v=R873BlNVUB4",
                 "type": "Defending Tech Choices to Architects",
                 "badge": "Viva & Defense Masterclass"
             }
@@ -1656,14 +1678,14 @@ def get_youtube_curated_for_week(week_title, career_id=""):
         {
             "title": "System Design Primer & High-Scale Systems",
             "channel": "Gaurav Sen",
-            "url": "https://www.youtube.com/playlist?list=PLMC9HnG_SREK2x5_L1g_w9fO3t0v3hP4e",
+            "url": "https://www.youtube.com/playlist?list=PLMCXHnjXnTnvo6alSjVkgxV-VH6EPyvoX",
             "type": "Distributed Systems Primer",
             "badge": "Senior Interview Essential"
         },
         {
-            "title": "NeetCode 150 Algorithmic Patterns",
-            "channel": "NeetCode",
-            "url": "https://www.youtube.com/playlist?list=PLot-Xpze53lf5C3HSjCnyFghlW0G1QKXo",
+            "title": "Striver's A2Z DSA & Algorithmic Patterns",
+            "channel": "take U forward",
+            "url": "https://www.youtube.com/playlist?list=PLgUwDviBIf0oF6QL8m22w1hIDC1vJ_BHz",
             "type": "Coding Interview Blueprint",
             "badge": "Top Problem Solving"
         }
@@ -1765,28 +1787,55 @@ def analyze_resume_text(resume_text, target_role="AI, Machine Learning & LLM Eng
 # ==============================================================================
 # LEVEL-ADAPTIVE AI CHAT ASSISTANT (LOW TO PRO)
 # ==============================================================================
-def generate_ai_chat_response(user_message, mode="general", level="Intermediate"):
+def generate_ai_chat_response(user_message, mode="general", level="Intermediate", system_context=None):
     """
-    Interactive AI Study & Career Assistant adaptable from Low (Beginner) to Pro (Advanced).
-    Adjusts depth, analogies, and complexity based on student level.
+    Interactive AI Study & Career Assistant with FULL SYSTEM ACCESS:
+    Reads live student profile, target role packages, mock test history, roadmap,
+    tasks, placement tracker, and role-wise interview bank.
     """
+    from career_data import ROLE_INTERVIEW_QUESTIONS
+    ctx = system_context or {}
+    prof = ctx.get("profile", {})
+    roadmap_rows = ctx.get("roadmap", [])
+    pending_tasks = ctx.get("pending_tasks", [])
+    subjects = ctx.get("subjects", [])
+    placements = ctx.get("placements", [])
+    recent_mocks = ctx.get("recent_mocks", [])
+
+    target_career = prof.get("target_career", "AI, Machine Learning & LLM Engineer")
+    role_obj = get_role_package_by_title(target_career)
+    target_pkg = prof.get("target_package") or role_obj.get("packages", {})
+
     gemini_key = os.environ.get("GEMINI_API_KEY")
     if gemini_key:
         try:
             import urllib.request
             url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={gemini_key}"
             headers = {"Content-Type": "application/json"}
+            live_snapshot = json.dumps({
+                "name": prof.get("full_name"),
+                "level": level,
+                "target_career": target_career,
+                "match_pct": prof.get("career_match_pct"),
+                "skill_gaps_count": prof.get("skill_gaps_count"),
+                "job_security_score": prof.get("job_security_score"),
+                "skills": prof.get("skills", []),
+                "target_package": target_pkg,
+                "mock_avg": prof.get("mock_avg"),
+                "recent_mocks": recent_mocks,
+                "pending_tasks": pending_tasks,
+                "placements": placements,
+                "roadmap_completed": sum(1 for r in roadmap_rows if r.get("completed") == 1),
+                "roadmap_total": len(roadmap_rows)
+            })
             system_instruction = (
-                f"You are Aura, the premier AI Academic & Career Advisor in EduPulse AI. "
-                f"The student's current experience level is: {level}. "
-                f"If level is Beginner: Use simple real-world analogies, step-by-step guidance, and zero unexplained jargon. "
-                f"If level is Intermediate: Focus on clean code, software engineering principles, and core project architectures. "
-                f"If level is Pro: Focus on distributed systems, high concurrency, time/space complexity proofs, and senior interview trade-offs. "
-                f"Always format responses cleanly with markdown headers, bold points, and actionable takeaways."
+                f"You are Aura, the premier AI Academic & Career Advisor in EduPulse AI with FULL ACCESS to the student's live workspace data: {live_snapshot}. "
+                f"Always reference their actual stats, packages, mock scores, tasks, and roadmap when relevant. "
+                f"Depth level: {level}. Format responses cleanly with markdown headers and actionable bullet points."
             )
             payload = {
                 "contents": [
-                    {"parts": [{"text": f"System Context: {system_instruction}\nMode: {mode}\nStudent Level: {level}\nStudent Query: {user_message}"}]}
+                    {"parts": [{"text": f"System Context: {system_instruction}\nMode: {mode}\nStudent Query: {user_message}"}]}
                 ]
             }
             req = urllib.request.Request(url, data=json.dumps(payload).encode('utf-8'), headers=headers, method='POST')
@@ -1798,6 +1847,80 @@ def generate_ai_chat_response(user_message, mode="general", level="Intermediate"
 
     msg_lower = user_message.lower()
     level_tag = f"[Beginner] **Beginner Track**" if level == "Beginner" else (f"[Pro] **Senior / Pro Track**" if level == "Pro" else f"[Intermediate] **Intermediate Track**")
+
+    # 1. Full Live Profile / Status / Summary / Everything Briefing
+    if prof and any(k in msg_lower for k in ["my profile", "my status", "summary", "full access", "my data", "readiness", "overview of my", "everything"]):
+        done_w = sum(1 for r in roadmap_rows if r.get("completed") == 1)
+        tot_w = len(roadmap_rows) or 8
+        mock_str = f"{prof.get('mock_avg')}% across {prof.get('mock_tests_taken', 0)} tests" if prof.get("mock_avg") is not None else "No mock tests taken yet"
+        next_week = next((r for r in roadmap_rows if r.get("completed") == 0), None)
+        next_w_str = f"Week {next_week['week_number']}: {next_week['week_title']}" if next_week else "All 8 weeks completed!"
+        return (
+            f"### {level_tag}: Full System Intelligence Briefing for {prof.get('full_name', 'Student')}\n\n"
+            f"- **Target Role**: {target_career} (**{prof.get('career_match_pct', 92)}% Match**, **{prof.get('skill_gaps_count', 4)} Skill Gaps**, Job Security **{prof.get('job_security_score', 96)}/100**)\n"
+            f"- **Role Packages**: Intern `{target_pkg.get('intern_stipend_inr', 'N/A')}` | Fresher `{target_pkg.get('fresher_inr', 'N/A')}` | Mid `{target_pkg.get('mid_inr', 'N/A')}` | Senior `{target_pkg.get('senior_inr', 'N/A')}`\n"
+            f"- **Mock Test Readiness**: {mock_str}\n"
+            f"- **Study Roadmap Progress**: {done_w}/{tot_w} weeks completed (Next: *{next_w_str}*)\n"
+            f"- **Pending Academic Tasks**: {len(pending_tasks)} upcoming | **Tracked Placements**: {len(placements)} companies\n\n"
+            f"**Recommended Next Action**: Complete `{next_w_str}` and take a timed Mock Test in `/mock-test` to boost your estimated starting CTC!"
+        )
+
+    # 2. Role Packages, Salary, CTC, Compensation Queries
+    if any(k in msg_lower for k in ["package", "salary", "ctc", "lpa", "stipend", "pay", "compensation"]):
+        # Check if user asked about a specific role in the message
+        matched_role = role_obj
+        for cp in CAREER_PROFILES:
+            if any(tok in msg_lower for tok in [cp["id"].replace("_", " "), cp["title"].lower().split()[0], cp["title"].lower().split(",")[0]]):
+                if cp["id"] != "ai_ml_engineer" or any(w in msg_lower for w in ["ai", "ml", "llm"]):
+                    matched_role = cp
+                    break
+        pkg = matched_role.get("packages", {})
+        est = estimate_personal_package(
+            matched_role,
+            prof.get("career_match_pct", 85),
+            marks_pct=prof.get("marks_percentage", 85.0),
+            exp_level=level,
+            mock_avg=prof.get("mock_avg")
+        )
+        recruiters = ", ".join(pkg.get("top_recruiters_india", [])[:5])
+        return (
+            f"### {level_tag}: Package Breakdown for {matched_role['title']}\n\n"
+            f"- **Internship Stipend**: {pkg.get('intern_stipend_inr')} ({pkg.get('intern_stipend_usd')})\n"
+            f"- **Fresher (0-1 Yr)**: {pkg.get('fresher_inr')} ({pkg.get('fresher_usd')})\n"
+            f"- **Mid-Level (2-4 Yrs)**: {pkg.get('mid_inr')} ({pkg.get('mid_usd')})\n"
+            f"- **Senior / FAANG (5+ Yrs)**: {pkg.get('senior_inr')} ({pkg.get('senior_usd')})\n"
+            f"- **Your Personalized Estimated Offer**: **{est['estimated_inr_str']}** (*{est['readiness_verdict']}* — {est['readiness_pct']}% readiness)\n"
+            f"- **Perks & Top Recruiters**: {pkg.get('perk_highlights')} | Hiring: {recruiters}\n\n"
+            "Open **Job Assessment & Packages** (`/job-assessment`) to compare all 10 roles side by side!"
+        )
+
+    # 3. Mock Test, Score, Weak Topics Queries
+    if any(k in msg_lower for k in ["mock", "score", "quiz", "weak topic", "accuracy"]):
+        if recent_mocks:
+            latest = recent_mocks[0]
+            weak = ", ".join(latest.get("weak_topics") or []) or "None! Great accuracy."
+            return (
+                f"### {level_tag}: Your Mock Test Analytics\n\n"
+                f"- **Overall Mock Average**: **{prof.get('mock_avg', latest['score_pct'])}%** across **{prof.get('mock_tests_taken', len(recent_mocks))}** completed tests.\n"
+                f"- **Latest Test**: {latest['role_title']} — **{latest['score_pct']}%** (*{latest['grade']}*)\n"
+                f"- **Topics to Revise**: {weak}\n\n"
+                "Head to **Mock Test Arena** (`/mock-test`) to challenge yourself on `Pro` difficulty or review your detailed answer explanations!"
+            )
+        return (
+            f"### {level_tag}: Mock Test Arena Ready\n\n"
+            "You haven't taken a timed mock test yet! Open **Mock Test Arena** (`/mock-test`) to practice 100+ curated MCQs across all 10 tech roles and Core CS (DSA, OS, DBMS, CN, System Design)."
+        )
+
+    # 4. Pending Tasks, Placements, Companies, Study Progress
+    if any(k in msg_lower for k in ["task", "pending", "placement", "company", "companies", "application", "offer", "subject", "streak"]):
+        task_lines = "\n".join([f"- **{t['title']}** ({t['subject']} • Priority: {t['priority']} • Due: {t['due_date']})" for t in pending_tasks]) or "- All tasks completed! 🎉"
+        plc_lines = "\n".join([f"- **{p['company_name']}** — {p['role_title']} (`{p['package_lpa']}`) • Stage: **{p['stage']}**" for p in placements]) or "- No companies tracked yet in `/placements`."
+        return (
+            f"### {level_tag}: Live Tasks & Placement Pipeline\n\n"
+            f"**Upcoming Study Tasks (Streak: {prof.get('study_streak', 0)} days):**\n{task_lines}\n\n"
+            f"**Tracked Placement Applications (`/placements`):**\n{plc_lines}\n\n"
+            "You can update interview stages in **Placement Tracker** or log a 25-min Pomodoro session in **Progress & Focus**!"
+        )
 
     # Dynamic Programming
     if "dynamic programming" in msg_lower or "dp" in msg_lower:
@@ -1894,17 +2017,16 @@ def generate_ai_chat_response(user_message, mode="general", level="Intermediate"
                 "*Head over to the **Study Roadmap** tab to see expandable Basic -> Intermediate -> Advanced topics and direct YouTube playlist links!*"
             )
 
-    # Interviews & Resume
-    if "interview" in msg_lower or "career" in msg_lower or "internship" in msg_lower or "resume" in msg_lower:
+    # Interviews & Role-Wise Questions
+    if any(k in msg_lower for k in ["interview", "viva", "question", "internship", "resume", "hr", "star"]):
+        qs = ROLE_INTERVIEW_QUESTIONS.get(role_obj["id"], [])
+        q_preview = "\n".join([f"{idx+1}. **[{q['round']}]** {q['question']}\n   - *Model Key Point*: {q['answer'][:150]}..." for idx, q in enumerate(qs[:3])])
         return (
-            f"### {level_tag}: Career Preparation Masterclass\n\n"
-            f"Tailored strategy for a **{level}** student:\n\n"
-            "1. **Proof of Competence**:\n"
-            "   - Recruiters spend 6 seconds per resume. Highlight 2 concrete projects with live demo URLs and architectural diagrams in your README.\n"
-            "2. **Quantified Impact (Google X-Y-Z Formula)**:\n"
-            "   - *'Accomplished [X] as measured by [Y] by doing [Z]'*. Example: *'Reduced API response latency by 38% by caching query results with Redis in Docker.'*\n"
-            "3. **Interview Communication**:\n"
-            "   - Always speak before you code. State your assumptions, ask about edge cases (empty inputs, negative values, scale), and trace an example manually."
+            f"### {level_tag}: Role Interview Prep for {role_obj['title']}\n\n"
+            f"**Top Role-Specific Interview Questions:**\n{q_preview}\n\n"
+            "**Resume & HR Tip (Google X-Y-Z Formula):**\n"
+            "- *'Accomplished [X] as measured by [Y] by doing [Z]'* — e.g. *'Reduced API latency by 38% using Redis caching in Docker.'*\n\n"
+            "Open **Viva & Interview Guide** (`/viva-guide`) for all 10 role question sets, HR STAR templates, and 22 project defense Q&As!"
         )
 
     # General fallback
@@ -1916,3 +2038,244 @@ def generate_ai_chat_response(user_message, mode="general", level="Intermediate"
         "2. **Check Your Roadmap**: Mark off your current milestone under the **Roadmap** tab to see your skill gaps decrease.\n"
         "3. **Explore the Resource Vault**: Check out the **Resources** tab for verified free tutorials and official documentation curated for your level."
     )
+
+
+# ==============================================================================
+# ROLE PACKAGES, PERSONAL CTC ESTIMATOR & ALL-JOB ASSESSMENT
+# ==============================================================================
+def get_role_package_by_title(title_or_id):
+    """Finds a career profile and its structured packages by ID or title."""
+    q = (title_or_id or "").strip().lower()
+    for c in CAREER_PROFILES:
+        if c["id"].lower() == q or c["title"].lower() == q or q in c["title"].lower():
+            return c
+    return CAREER_PROFILES[0]
+
+
+def estimate_personal_package(career, match_pct, marks_pct=85.0, exp_level="Intermediate", mock_avg=None, project_count=3):
+    """
+    Estimates a student's personalized starting package band and placement readiness
+    for a given career role based on ML match %, academic marks, experience, and mock tests.
+    """
+    pkg = career.get("packages", {})
+    fmin = float(pkg.get("fresher_min_lpa", 8.0))
+    fmax = float(pkg.get("fresher_max_lpa", 15.0))
+    umin = int(pkg.get("fresher_min_usd", 95))
+    umax = int(pkg.get("fresher_max_usd", 130))
+
+    # Readiness factor (0.0 to 1.0)
+    readiness = (match_pct * 0.50) + (min(float(marks_pct), 98.0) * 0.20)
+    exp_bonus = {"Beginner": 4.0, "Intermediate": 12.0, "Pro": 20.0}.get(exp_level, 12.0)
+    proj_bonus = min(int(project_count) * 2.5, 10.0)
+    mock_bonus = ((float(mock_avg) / 100.0) * 12.0) if mock_avg is not None else 6.0
+
+    readiness_pct = int(min(max(round(readiness + exp_bonus + proj_bonus + mock_bonus - 10), 42), 98))
+    factor = (readiness_pct - 40) / 60.0
+    factor = min(max(factor, 0.05), 1.0)
+
+    est_lpa_low = round(fmin + (fmax - fmin) * max(factor - 0.15, 0.0), 1)
+    est_lpa_high = round(fmin + (fmax - fmin) * min(factor + 0.15, 1.0), 1)
+    if est_lpa_high <= est_lpa_low:
+        est_lpa_high = round(est_lpa_low + 2.0, 1)
+
+    est_usd_low = int(round(umin + (umax - umin) * max(factor - 0.15, 0.0)))
+    est_usd_high = int(round(umin + (umax - umin) * min(factor + 0.15, 1.0)))
+    if est_usd_high <= est_usd_low:
+        est_usd_high = est_usd_low + 10
+
+    if readiness_pct >= 80:
+        verdict = "Placement Ready"
+        badge_tone = "emerald"
+    elif readiness_pct >= 65:
+        verdict = "Strong Contender"
+        badge_tone = "gold"
+    else:
+        verdict = "Upskill Recommended"
+        badge_tone = "amber"
+
+    return {
+        "readiness_pct": readiness_pct,
+        "readiness_verdict": verdict,
+        "badge_tone": badge_tone,
+        "estimated_lpa_min": est_lpa_low,
+        "estimated_lpa_max": est_lpa_high,
+        "estimated_inr_str": f"INR {est_lpa_low} - {est_lpa_high} LPA",
+        "estimated_usd_str": f"${est_usd_low}K - ${est_usd_high}K"
+    }
+
+
+def analyze_all_jobs_with_packages(profile_data, mock_avg=None):
+    """
+    Runs ML matching across all 10 roles and attaches full role packages +
+    personalized starting package estimates for each role.
+    """
+    matches = analyze_career_match(profile_data)
+    marks = float(profile_data.get("marks_percentage", 85.0) or 85.0)
+    exp_level = profile_data.get("experience_level", "Intermediate")
+    project_count = int(profile_data.get("project_count", 3) or 3)
+
+    for m in matches:
+        career = m["profile"]
+        m["packages"] = career.get("packages", {})
+        m["personal_estimate"] = estimate_personal_package(
+            career,
+            m["match_percentage"],
+            marks_pct=marks,
+            exp_level=exp_level,
+            mock_avg=mock_avg,
+            project_count=project_count
+        )
+
+    return matches
+
+
+# ==============================================================================
+# INTERACTIVE MOCK TEST GENERATOR & EVALUATOR
+# ==============================================================================
+_MOCK_QUESTION_MAP = {q["id"]: q for q in MOCK_TEST_QUESTIONS}
+
+
+def get_mock_test_questions(role_id="all", difficulty="Mixed", count=10):
+    """
+    Selects a balanced set of technical MCQs for the requested role and difficulty.
+    Combines role-specific questions with Core CS placement fundamentals.
+    Returns sanitized questions (without correct_index/explanation) + full ids list.
+    """
+    role_id = (role_id or "all").strip()
+    difficulty = (difficulty or "Mixed").strip()
+    count = max(5, min(int(count or 10), 20))
+
+    if role_id == "all":
+        pool = list(MOCK_TEST_QUESTIONS)
+    else:
+        role_specific = [q for q in MOCK_TEST_QUESTIONS if q["role_id"] == role_id]
+        core_cs = [q for q in MOCK_TEST_QUESTIONS if q["role_id"] == "core_cs"]
+        if difficulty != "Mixed":
+            rs_diff = [q for q in role_specific if q["difficulty"].lower() == difficulty.lower()]
+            cs_diff = [q for q in core_cs if q["difficulty"].lower() == difficulty.lower()]
+            pool = rs_diff + cs_diff
+            if len(pool) < count:
+                extra = [q for q in (role_specific + core_cs) if q not in pool]
+                pool.extend(extra)
+        else:
+            pool = role_specific + core_cs
+
+    if role_id == "all" and difficulty != "Mixed":
+        filtered = [q for q in pool if q["difficulty"].lower() == difficulty.lower()]
+        if len(filtered) >= count:
+            pool = filtered
+        else:
+            rest = [q for q in pool if q not in filtered]
+            random.shuffle(rest)
+            pool = filtered + rest[:count - len(filtered)]
+
+    # Prioritize role-specific questions first when a specific role is selected
+    if role_id != "all":
+        role_qs = [q for q in pool if q["role_id"] == role_id]
+        other_qs = [q for q in pool if q["role_id"] != role_id]
+        random.shuffle(role_qs)
+        random.shuffle(other_qs)
+        selected = (role_qs + other_qs)[:count]
+    else:
+        random.shuffle(pool)
+        selected = pool[:count]
+
+    sanitized = [
+        {
+            "id": q["id"],
+            "role_id": q["role_id"],
+            "topic": q["topic"],
+            "difficulty": q["difficulty"],
+            "question": q["question"],
+            "options": q["options"]
+        }
+        for q in selected
+    ]
+    return sanitized
+
+
+def evaluate_mock_test(question_ids, user_answers):
+    """
+    Evaluates submitted MCQ answers against the question bank.
+    `user_answers` is a dict mapping question_id -> selected option index (int or None).
+    """
+    total = len(question_ids)
+    if total == 0:
+        return {
+            "total_questions": 0,
+            "correct_count": 0,
+            "score_pct": 0,
+            "grade": "N/A",
+            "topic_breakdown": [],
+            "weak_topics": [],
+            "details": []
+        }
+
+    correct_count = 0
+    topic_stats = {}
+    details = []
+
+    for qid in question_ids:
+        q = _MOCK_QUESTION_MAP.get(qid)
+        if not q:
+            continue
+        selected = user_answers.get(qid)
+        try:
+            selected_idx = int(selected) if selected is not None and selected != "" else None
+        except (ValueError, TypeError):
+            selected_idx = None
+
+        is_correct = (selected_idx == q["correct_index"])
+        if is_correct:
+            correct_count += 1
+
+        topic = q["topic"]
+        if topic not in topic_stats:
+            topic_stats[topic] = {"topic": topic, "total": 0, "correct": 0}
+        topic_stats[topic]["total"] += 1
+        if is_correct:
+            topic_stats[topic]["correct"] += 1
+
+        details.append({
+            "id": q["id"],
+            "topic": topic,
+            "difficulty": q["difficulty"],
+            "question": q["question"],
+            "options": q["options"],
+            "selected_index": selected_idx,
+            "correct_index": q["correct_index"],
+            "is_correct": is_correct,
+            "explanation": q["explanation"]
+        })
+
+    score_pct = int(round((correct_count / max(len(details), 1)) * 100))
+    if score_pct >= 90:
+        grade = "A+ (FAANG Ready)"
+    elif score_pct >= 75:
+        grade = "A (Strong Placement Fit)"
+    elif score_pct >= 60:
+        grade = "B (Solid Foundation)"
+    elif score_pct >= 40:
+        grade = "C (Needs Targeted Practice)"
+    else:
+        grade = "D (Revise Fundamentals)"
+
+    topic_breakdown = []
+    weak_topics = []
+    for t in topic_stats.values():
+        pct = int(round((t["correct"] / t["total"]) * 100))
+        t["pct"] = pct
+        topic_breakdown.append(t)
+        if pct < 60:
+            weak_topics.append(t["topic"])
+
+    return {
+        "total_questions": len(details),
+        "correct_count": correct_count,
+        "score_pct": score_pct,
+        "grade": grade,
+        "topic_breakdown": topic_breakdown,
+        "weak_topics": weak_topics,
+        "details": details
+    }
+

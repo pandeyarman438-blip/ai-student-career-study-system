@@ -225,6 +225,28 @@
                 </div>
             </div>
 
+            <!-- Role Package Tiers -->
+            {% if c.packages %}
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4 bg-[#081e1a] p-3.5 rounded-2xl border border-[#18463c]">
+                <div>
+                    <span class="text-[10px] uppercase font-bold text-slate-400 block">Intern Stipend</span>
+                    <span class="text-xs font-extrabold text-teal-300">{{ c.packages.intern_stipend_inr }}</span>
+                </div>
+                <div>
+                    <span class="text-[10px] uppercase font-bold text-slate-400 block">Fresher Package</span>
+                    <span class="text-xs font-extrabold text-forest-400">{{ c.packages.fresher_inr }}</span>
+                </div>
+                <div>
+                    <span class="text-[10px] uppercase font-bold text-slate-400 block">Mid-Level Package</span>
+                    <span class="text-xs font-extrabold text-gold-300">{{ c.packages.mid_inr }}</span>
+                </div>
+                <div>
+                    <span class="text-[10px] uppercase font-bold text-slate-400 block">Senior / FAANG</span>
+                    <span class="text-xs font-extrabold text-amber-300">{{ c.packages.senior_inr }}</span>
+                </div>
+            </div>
+            {% endif %}
+
             <!-- Skills & Gaps Breakdown -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <!-- Matched Skills -->

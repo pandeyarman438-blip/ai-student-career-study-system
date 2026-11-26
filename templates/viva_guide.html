@@ -74,13 +74,96 @@
             </div>
         </div>
 
+        <!-- Master Mode Switcher & Search (no-print) -->
+        <div class="mb-6 no-print flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-[#081e1a] p-4 rounded-2xl border border-[#18463c]">
+            <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="switchGuideSection('role')" id="tab-role" class="px-4 py-2 rounded-xl text-xs font-extrabold transition bg-gold-500 text-slate-950 shadow">
+                    <i class="fa-solid fa-user-tie mr-1.5"></i> Role-Wise Interview Q&A (10 Roles)
+                </button>
+                <button type="button" onclick="switchGuideSection('viva')" id="tab-viva" class="px-4 py-2 rounded-xl text-xs font-bold transition bg-[#0c2621] text-slate-300 border border-[#1d5246] hover:text-white">
+                    <i class="fa-solid fa-shield-halved mr-1.5"></i> Project Viva Defense (22 Q&As)
+                </button>
+                <button type="button" onclick="switchGuideSection('hr')" id="tab-hr" class="px-4 py-2 rounded-xl text-xs font-bold transition bg-[#0c2621] text-slate-300 border border-[#1d5246] hover:text-white">
+                    <i class="fa-solid fa-comments mr-1.5"></i> HR, Behavioral & STAR Pitch
+                </button>
+            </div>
+            <div class="relative min-w-[240px]">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                <input type="text" id="guideSearchInput" onkeyup="filterGuideSearch()" placeholder="Search question or keyword..." class="w-full bg-[#061714] border border-[#1d5246] rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-gold-500">
+            </div>
+        </div>
+
+        <!-- ==================== SECTION 1: ROLE-WISE INTERVIEW Q&A ==================== -->
+        <div id="section-role" class="space-y-6 mb-10">
+            <div class="bg-[#081e1a] border border-[#1b4d42] rounded-2xl p-5 no-print">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400">Targeted Technical Rounds</span>
+                        <h2 class="text-lg font-extrabold text-white">Select Career Role for Interview Questions</h2>
+                        <p class="text-xs text-slate-400">Covers Core Theory, DSA Patterns, System Design, Production Debugging & Recruiter Tips.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <select id="roleInterviewSelect" onchange="selectRoleInterview(this.value)" class="bg-[#061714] border border-[#1d5246] rounded-xl px-3.5 py-2 text-xs font-bold text-white focus:outline-none focus:border-gold-500">
+                            {% for cp in career_profiles %}
+                            <option value="{{ cp.id }}" {% if cp.id == default_role_id %}selected{% endif %}>{{ cp.title }}</option>
+                            {% endfor %}
+                        </select>
+                        <a id="roleMockTestLink" href="{{ url_for('mock_test_page') }}?role={{ default_role_id }}" class="px-3.5 py-2 rounded-xl bg-forest-600 hover:bg-forest-500 text-white text-xs font-bold transition flex-shrink-0">
+                            Practice Mock Test &rarr;
+                        </a>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    {% for cp in career_profiles %}
+                    <button type="button" onclick="selectRoleInterview('{{ cp.id }}')" data-role-pill="{{ cp.id }}" class="role-pill px-3 py-1 rounded-full text-[11px] font-bold transition {% if cp.id == default_role_id %}bg-forest-600 text-white{% else %}bg-[#0c2621] text-slate-300 border border-[#18463c] hover:text-white{% endif %}">
+                        {{ cp.title.split('&')[0].split(',')[0].strip() }}
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div id="roleInterviewContainer" class="space-y-4">
+                {% for cp in career_profiles %}
+                <div class="role-qa-group space-y-4 {% if cp.id != default_role_id %}hidden{% endif %}" data-role-group="{{ cp.id }}">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                        <div>
+                            <h3 class="text-xl font-black text-white">{{ cp.title }}</h3>
+                            <p class="text-xs text-slate-400"><strong class="text-gold-400">Interview Focus:</strong> {{ cp.interview_focus }}</p>
+                        </div>
+                        <span class="text-xs font-bold px-3 py-1 rounded-full bg-forest-500/15 text-forest-300 border border-forest-500/30">
+                            Fresher Package: {{ cp.packages.fresher_inr if cp.packages else cp.salary_india }}
+                        </span>
+                    </div>
+
+                    {% for item in role_interviews.get(cp.id, []) %}
+                    <div class="searchable-card qa-card bg-[#081e1a] border border-[#18463c] rounded-2xl p-5 sm:p-6 transition hover:border-[#226355]">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400 bg-gold-500/10 px-2.5 py-0.5 rounded-full border border-gold-500/20">{{ item.round }}</span>
+                            <span class="text-xs font-mono text-slate-400">IQ0{{ loop.index }}</span>
+                        </div>
+                        <h4 class="text-base font-bold text-white mb-3">{{ item.question }}</h4>
+                        <div class="text-xs sm:text-sm text-slate-300 leading-relaxed bg-[#0c2621] border border-[#1b4d42] p-4 rounded-xl space-y-2">
+                            <p><strong class="text-forest-300">Model Interview Answer:</strong> {{ item.answer }}</p>
+                            {% if item.tip %}
+                            <p class="text-xs text-amber-300 pt-2 border-t border-[#18463c]"><i class="fa-solid fa-lightbulb mr-1"></i><strong>Interviewer Tip:</strong> {{ item.tip }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- ==================== SECTION 2: PROJECT VIVA DEFENSE (22 Q&As) ==================== -->
+        <div id="section-viva" class="hidden">
         <!-- Category Filter Tabs (no-print) -->
-        <div class="mb-8 no-print flex flex-wrap gap-2">
-            <button onclick="filterCategory('all')" id="btn-all" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-gold-500 text-slate-950 shadow">All Questions (16)</button>
+        <div class="mb-6 no-print flex flex-wrap gap-2">
+            <button onclick="filterCategory('all')" id="btn-all" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-gold-500 text-slate-950 shadow">All Questions (22)</button>
             <button onclick="filterCategory('concept')" id="btn-concept" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#081e1a] text-slate-300 border border-[#18463c] hover:text-white">1. Concept & Goals</button>
             <button onclick="filterCategory('ml')" id="btn-ml" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#081e1a] text-slate-300 border border-[#18463c] hover:text-white">2. Machine Learning Math</button>
-            <button onclick="filterCategory('db')" id="btn-db" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#081e1a] text-slate-300 border border-[#18463c] hover:text-white">3. Database & Roadmap</button>
-            <button onclick="filterCategory('eng')" id="btn-eng" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#081e1a] text-slate-300 border border-[#18463c] hover:text-white">4. Engineering & Defense</button>
+            <button onclick="filterCategory('db')" id="btn-db" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#081e1a] text-slate-300 border border-[#18463c] hover:text-white">3. Database & Modules</button>
+            <button onclick="filterCategory('eng')" id="btn-eng" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#081e1a] text-slate-300 border border-[#18463c] hover:text-white">4. Engineering & Scale</button>
             <button onclick="filterCategory('demo')" id="btn-demo" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#081e1a] text-slate-300 border border-[#18463c] hover:text-white">5. Live Demo Script</button>
         </div>
 
@@ -343,28 +426,159 @@
                     <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400 bg-gold-500/10 px-2.5 py-0.5 rounded-full border border-gold-500/20">Examiner Live Demo</span>
                     <span class="text-xs font-mono text-slate-400">Q16</span>
                 </div>
-                <h3 class="text-base sm:text-lg font-bold text-white mb-3">What exact 6-step walkthrough should you demonstrate to the examiners during the defense?</h3>
+                <h3 class="text-base sm:text-lg font-bold text-white mb-3">What exact walkthrough should you demonstrate to the examiners during the defense?</h3>
                 <div class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed bg-[#0c2621] border border-[#1b4d42] p-4 rounded-xl">
                     <p><strong class="text-forest-300">Answer:</strong> Follow this exact sequential walkthrough:</p>
                     <ol class="list-decimal pl-5 space-y-1.5">
-                        <li><strong>Dashboard (<code class="text-gold-400">/</code>):</strong> Show the 94% Match, 3 Skill Gaps, and 96/100 Job Security score. Point to the Radar & Bar charts.</li>
-                        <li><strong>Careers (<code class="text-gold-400">/careers</code>):</strong> Show the 10 domains with Indian (LPA) and Global salary data. Explain why low-level systems and AI infra have the highest AI resilience.</li>
-                        <li><strong>Roadmap (<code class="text-gold-400">/roadmap</code>):</strong> Click "View Syllabus" to show Basic, Intermediate, and Advanced topics with direct YouTube Watch buttons. Click "Master Syllabus Explorer" to show all 10 tracks!</li>
-                        <li><strong>Checkbox Interaction:</strong> Click "Mark Complete" on Week 1 and show that the progress bar updates and skill gaps reduce on the dashboard!</li>
-                        <li><strong>AI Assistant (<code class="text-gold-400">/assistant</code>):</strong> Type "Explain my roadmap" or "Explain Dynamic Programming" to show level-adaptive AI responses.</li>
-                        <li><strong>Diagnostic Report (<code class="text-gold-400">/report</code>):</strong> Show the 1-click printable evaluation report ready for submission.</li>
+                        <li><strong>Login (<code class="text-gold-400">/login</code>):</strong> Show session-protected authentication with hashed passwords and 1-click Demo login.</li>
+                        <li><strong>All-Role Job Assessment & Packages (<code class="text-gold-400">/job-assessment</code>):</strong> Run ML scoring across 10 domains and show Fresher/Mid/Senior CTC packages + INR/USD toggle + Side-by-Side Role Compare.</li>
+                        <li><strong>Mock Test Arena (<code class="text-gold-400">/mock-test</code>):</strong> Launch a timed MCQ test, submit, and display topic accuracy + instant solution explanations.</li>
+                        <li><strong>Dashboard & Placement Tracker (<code class="text-gold-400">/</code>, <code class="text-gold-400">/placements</code>):</strong> Show live metrics, Skill Levels bar chart, and company application pipeline.</li>
+                        <li><strong>Roadmap & In-App Video Hub (<code class="text-gold-400">/roadmap</code>):</strong> Expand Basic-to-Advanced syllabus, play curated YouTube masterclasses in-app, and mark a week complete to reduce skill gaps.</li>
+                        <li><strong>Aura AI & Diagnostic Report (<code class="text-gold-400">/assistant</code>, <code class="text-gold-400">/report</code>):</strong> Ask Aura about your live profile/CTC/mock score and print the 1-click diagnostic PDF report.</li>
                     </ol>
                 </div>
             </div>
 
+            <!-- Q17 -->
+            <div class="qa-item bg-[#081e1a] border border-[#18463c] rounded-2xl p-5 sm:p-6 transition hover:border-[#226355]" data-category="eng">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400 bg-gold-500/10 px-2.5 py-0.5 rounded-full border border-gold-500/20">Auth & Security</span>
+                    <span class="text-xs font-mono text-slate-400">Q17</span>
+                </div>
+                <h3 class="text-base sm:text-lg font-bold text-white mb-3">How did you implement Authentication, Password Security, and Route Protection?</h3>
+                <div class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed bg-[#0c2621] border border-[#1b4d42] p-4 rounded-xl">
+                    <p><strong class="text-forest-300">Answer:</strong> Passwords are never stored in plaintext—we hash them using <code class="text-gold-400">werkzeug.security.generate_password_hash</code> (PBKDF2/scrypt with per-user salt) and verify via <code class="text-gold-400">check_password_hash</code>. Every page and <code class="text-gold-400">/api/*</code> route is protected by a custom <code class="text-gold-400">@login_required</code> decorator that redirects browsers to <code class="text-gold-400">/login</code> and returns <code class="text-gold-400">401 Unauthorized</code> JSON for unauthenticated API calls, with each student profile scoped to its <code class="text-gold-400">user_id</code>.</p>
+                </div>
+            </div>
+
+            <!-- Q18 -->
+            <div class="qa-item bg-[#081e1a] border border-[#18463c] rounded-2xl p-5 sm:p-6 transition hover:border-[#226355]" data-category="ml">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400 bg-gold-500/10 px-2.5 py-0.5 rounded-full border border-gold-500/20">CTC & Package Modeling</span>
+                    <span class="text-xs font-mono text-slate-400">Q18</span>
+                </div>
+                <h3 class="text-base sm:text-lg font-bold text-white mb-3">How does the Role Package & Personal CTC Estimator calculate expected salary?</h3>
+                <div class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed bg-[#0c2621] border border-[#1b4d42] p-4 rounded-xl">
+                    <p><strong class="text-forest-300">Answer:</strong> Each of the 10 roles stores verified market compensation bands (Intern Stipend, Fresher 0–1 Yr, Mid-Level 2–4 Yrs, Senior 5+ Yrs) in both INR LPA and USD. Our <code class="text-gold-400">estimate_personal_package()</code> function computes a composite Placement Readiness score combining ML Match % (50% weight), academic marks (20%), experience tier, project count, and Mock Test accuracy—and interpolates where the student sits inside the role's Fresher CTC band.</p>
+                </div>
+            </div>
+
+            <!-- Q19 -->
+            <div class="qa-item bg-[#081e1a] border border-[#18463c] rounded-2xl p-5 sm:p-6 transition hover:border-[#226355]" data-category="db">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400 bg-gold-500/10 px-2.5 py-0.5 rounded-full border border-gold-500/20">Mock Test Engine</span>
+                    <span class="text-xs font-mono text-slate-400">Q19</span>
+                </div>
+                <h3 class="text-base sm:text-lg font-bold text-white mb-3">How is the Timed Mock Test Arena secured against answer leakage and persisted?</h3>
+                <div class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed bg-[#0c2621] border border-[#1b4d42] p-4 rounded-xl">
+                    <p><strong class="text-forest-300">Answer:</strong> When <code class="text-gold-400">/api/mock-test/start</code> sends questions to the browser, <code class="text-gold-400">get_mock_test_questions()</code> strips <code class="text-gold-400">correct_index</code> and <code class="text-gold-400">explanation</code> so answers cannot be inspected in DevTools. Grading happens purely server-side in <code class="text-gold-400">/api/mock-test/submit</code>, storing score %, grade, time taken, weak topics, and full review details inside <code class="text-gold-400">mock_test_attempts</code>.</p>
+                </div>
+            </div>
+
+            <!-- Q20 -->
+            <div class="qa-item bg-[#081e1a] border border-[#18463c] rounded-2xl p-5 sm:p-6 transition hover:border-[#226355]" data-category="db">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400 bg-gold-500/10 px-2.5 py-0.5 rounded-full border border-gold-500/20">AI Context & Full Access</span>
+                    <span class="text-xs font-mono text-slate-400">Q20</span>
+                </div>
+                <h3 class="text-base sm:text-lg font-bold text-white mb-3">How does Aura AI Assistant access live student data across all modules?</h3>
+                <div class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed bg-[#0c2621] border border-[#1b4d42] p-4 rounded-xl">
+                    <p><strong class="text-forest-300">Answer:</strong> On every <code class="text-gold-400">/api/chat</code> request, Flask aggregates a live snapshot of the logged-in user's SQLite state—profile metrics, target role CTC packages, roadmap completion, pending tasks, tracked placement companies, and recent mock test weak topics—and passes it into <code class="text-gold-400">generate_ai_chat_response(..., system_context=...)</code> so Aura gives personalized, data-backed advice both online (Gemini) and offline.</p>
+                </div>
+            </div>
+
+            <!-- Q21 -->
+            <div class="qa-item bg-[#081e1a] border border-[#18463c] rounded-2xl p-5 sm:p-6 transition hover:border-[#226355]" data-category="eng">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400 bg-gold-500/10 px-2.5 py-0.5 rounded-full border border-gold-500/20">SQLite Concurrency</span>
+                    <span class="text-xs font-mono text-slate-400">Q21</span>
+                </div>
+                <h3 class="text-base sm:text-lg font-bold text-white mb-3">How did you prevent SQLite 'database is locked' errors during multi-step updates?</h3>
+                <div class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed bg-[#0c2621] border border-[#1b4d42] p-4 rounded-xl">
+                    <p><strong class="text-forest-300">Answer:</strong> We configured <code class="text-gold-400">timeout=30.0</code> and <code class="text-gold-400">PRAGMA busy_timeout = 30000</code> in <code class="text-gold-400">get_db()</code>, and strictly ordered write transactions so parent connections commit and close before helper functions like <code class="text-gold-400">update_weekly_roadmap_for_career()</code> open a new connection—eliminating self-deadlocks completely.</p>
+                </div>
+            </div>
+
+            <!-- Q22 -->
+            <div class="qa-item bg-[#081e1a] border border-[#18463c] rounded-2xl p-5 sm:p-6 transition hover:border-[#226355]" data-category="eng">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400 bg-gold-500/10 px-2.5 py-0.5 rounded-full border border-gold-500/20">Production Scaling</span>
+                    <span class="text-xs font-mono text-slate-400">Q22</span>
+                </div>
+                <h3 class="text-base sm:text-lg font-bold text-white mb-3">If 50,000 students use this platform simultaneously, how would you scale it to production?</h3>
+                <div class="text-xs sm:text-sm text-slate-300 space-y-2 leading-relaxed bg-[#0c2621] border border-[#1b4d42] p-4 rounded-xl">
+                    <p><strong class="text-forest-300">Answer:</strong> 1) Replace Flask's built-in dev server with <code class="text-gold-400">Gunicorn</code> + <code class="text-gold-400">Nginx</code> behind a Load Balancer. 2) Migrate SQLite to managed <code class="text-gold-400">PostgreSQL</code> with connection pooling (PgBouncer) for high-concurrency writes. 3) Cache career match matrices and session state in <code class="text-gold-400">Redis</code>. 4) Containerize with multi-stage Docker + Kubernetes HPA.</p>
+                </div>
+            </div>
+
+        </div>
+        </div>
+
+        <!-- ==================== SECTION 3: HR, BEHAVIORAL & STAR PITCH ==================== -->
+        <div id="section-hr" class="hidden space-y-4">
+            <div class="bg-[#081e1a] border border-[#1b4d42] rounded-2xl p-5 mb-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-gold-400">HR & Managerial Rounds</span>
+                <h2 class="text-lg font-extrabold text-white">Behavioral Questions, Project Pitch & STAR Framework Answers</h2>
+                <p class="text-xs text-slate-400">Ready-to-speak answers tailored around your actual project architecture, debugging stories, and career goals.</p>
+            </div>
+
+            {% for h in hr_questions %}
+            <div class="searchable-card qa-card bg-[#081e1a] border border-[#18463c] rounded-2xl p-5 sm:p-6 transition hover:border-[#226355]">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-300 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">{{ h.tag }}</span>
+                    <span class="text-xs font-mono text-slate-400">HR0{{ loop.index }}</span>
+                </div>
+                <h3 class="text-base font-bold text-white mb-3">{{ h.question }}</h3>
+                <div class="text-xs sm:text-sm text-slate-300 leading-relaxed bg-[#0c2621] border border-[#1b4d42] p-4 rounded-xl">
+                    <strong class="text-gold-400">Sample Answer:</strong> {{ h.answer }}
+                </div>
+            </div>
+            {% endfor %}
         </div>
 
     </div>
 
-    <!-- Filter script -->
+    <!-- Interactive Guide Scripts -->
     <script>
+        let activeGuideSection = 'role';
+
+        function switchGuideSection(sec) {
+            activeGuideSection = sec;
+            ['role', 'viva', 'hr'].forEach(s => {
+                document.getElementById(`section-${s}`).classList.toggle('hidden', s !== sec);
+                const tab = document.getElementById(`tab-${s}`);
+                if (s === sec) {
+                    tab.className = "px-4 py-2 rounded-xl text-xs font-extrabold transition bg-gold-500 text-slate-950 shadow";
+                } else {
+                    tab.className = "px-4 py-2 rounded-xl text-xs font-bold transition bg-[#0c2621] text-slate-300 border border-[#1d5246] hover:text-white";
+                }
+            });
+            filterGuideSearch();
+        }
+
+        function selectRoleInterview(roleId) {
+            const sel = document.getElementById('roleInterviewSelect');
+            if (sel) sel.value = roleId;
+
+            const mockLink = document.getElementById('roleMockTestLink');
+            if (mockLink) mockLink.href = `/mock-test?role=${encodeURIComponent(roleId)}`;
+
+            document.querySelectorAll('.role-qa-group').forEach(g => {
+                g.classList.toggle('hidden', g.getAttribute('data-role-group') !== roleId);
+            });
+
+            document.querySelectorAll('.role-pill').forEach(p => {
+                if (p.getAttribute('data-role-pill') === roleId) {
+                    p.className = "role-pill px-3 py-1 rounded-full text-[11px] font-bold transition bg-forest-600 text-white";
+                } else {
+                    p.className = "role-pill px-3 py-1 rounded-full text-[11px] font-bold transition bg-[#0c2621] text-slate-300 border border-[#18463c] hover:text-white";
+                }
+            });
+            filterGuideSearch();
+        }
+
         function filterCategory(cat) {
-            // Update buttons
             document.querySelectorAll('[id^="btn-"]').forEach(btn => {
                 btn.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[#081e1a] text-slate-300 border border-[#18463c] hover:text-white";
             });
@@ -373,12 +587,25 @@
                 activeBtn.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-gold-500 text-slate-950 shadow";
             }
 
-            // Filter cards
             document.querySelectorAll('.qa-item').forEach(card => {
                 if (cat === 'all' || card.getAttribute('data-category') === cat) {
                     card.style.display = 'block';
                 } else {
                     card.style.display = 'none';
+                }
+            });
+        }
+
+        function filterGuideSearch() {
+            const q = (document.getElementById('guideSearchInput').value || '').toLowerCase().trim();
+            const activeContainer = document.getElementById(`section-${activeGuideSection}`);
+            if (!activeContainer) return;
+            activeContainer.querySelectorAll('.qa-item, .searchable-card').forEach(card => {
+                if (!q) {
+                    card.style.display = 'block';
+                } else {
+                    const txt = card.innerText.toLowerCase();
+                    card.style.display = txt.includes(q) ? 'block' : 'none';
                 }
             });
         }

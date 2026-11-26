@@ -127,6 +127,37 @@
                     <span>Diagnostic Report</span>
                 </a>
 
+                <!-- Notification Bell Dropdown -->
+                <div class="relative" id="notifWrapper">
+                    <button type="button" onclick="toggleNotifDropdown()" class="relative p-2 rounded-xl bg-[#0f2e28] hover:bg-[#16433b] text-slate-300 hover:text-white border border-[#20574c] transition" title="Career & Study Alerts">
+                        <i class="fa-solid fa-bell text-sm"></i>
+                        {% if nav_notifications %}
+                        <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-gold-500 text-slate-950 text-[9px] font-black flex items-center justify-center">{{ nav_notifications|length }}</span>
+                        {% endif %}
+                    </button>
+                    <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 bg-[#0c2621] border border-[#1d5246] rounded-2xl shadow-2xl p-3 z-50">
+                        <div class="flex items-center justify-between px-2 pb-2 border-b border-[#18463c]">
+                            <span class="text-xs font-bold text-white">Career & Placement Alerts</span>
+                            <span class="text-[10px] text-forest-400 font-semibold">Live</span>
+                        </div>
+                        <div class="mt-2 space-y-2 max-h-72 overflow-y-auto">
+                            {% for n in nav_notifications %}
+                            <a href="{{ n.url }}" class="block p-2.5 rounded-xl bg-[#081e1a] hover:bg-[#123830] border border-[#18463c] transition">
+                                <div class="flex items-start space-x-2.5">
+                                    <i class="fa-solid {{ n.icon }} mt-0.5 text-xs {% if n.tone == 'gold' %}text-gold-400{% elif n.tone == 'amber' %}text-amber-400{% else %}text-forest-400{% endif %}"></i>
+                                    <div>
+                                        <p class="text-xs font-bold text-white">{{ n.title }}</p>
+                                        <p class="text-[11px] text-slate-400 mt-0.5 leading-snug">{{ n.desc }}</p>
+                                    </div>
+                                </div>
+                            </a>
+                            {% else %}
+                            <p class="text-xs text-slate-400 p-3 text-center">No new notifications.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Profile Dropdown Card -->
                 <a href="{{ url_for('profile_page') }}" class="flex items-center space-x-2.5 p-1 rounded-xl hover:bg-[#0f2e28] transition border border-transparent hover:border-[#1b4e44]">
                     <div class="w-8 h-8 rounded-full bg-gradient-to-br from-gold-500 to-forest-500 flex items-center justify-center font-bold text-slate-950 text-xs shadow">
@@ -137,6 +168,12 @@
                         <p class="text-slate-400 text-[11px] truncate max-w-[110px]">{{ profile.target_career }}</p>
                     </div>
                 </a>
+
+                <!-- Logout Button -->
+                <a href="{{ url_for('logout_page') }}" class="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-rose-950/50 hover:bg-rose-900/70 text-rose-300 border border-rose-500/30 text-xs font-bold transition" title="Sign Out">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span class="hidden xl:inline">Logout</span>
+                </a>
             </div>
 
         </div>
@@ -144,66 +181,87 @@
 
     <!-- Main Container -->
     <div class="flex-1 flex overflow-hidden">
-        <!-- Sidebar Navigation (Exact 5 Screens from Slide 8) -->
-        <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 bg-[#0a211d] border-r border-[#163f37] flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-300 ease-in-out pt-16 lg:pt-0 shadow-xl">
-            <div class="p-4 space-y-6">
-                <!-- Navigation Links from Presentation Slide 8 -->
-                <div class="space-y-1.5">
-                    <p class="px-3 text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Navigation</p>
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-64 bg-[#0a211d] border-r border-[#163f37] flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-300 ease-in-out pt-16 lg:pt-0 shadow-xl overflow-y-auto">
+            <div class="p-4 space-y-5">
+                <!-- Navigation Links -->
+                <div class="space-y-1">
+                    <p class="px-3 text-[10px] font-extrabold uppercase tracking-widest text-slate-500 mb-1.5">Core Workflow</p>
+
+                    <!-- 1. All Job Assessment & Role Packages -->
+                    <a href="{{ url_for('job_assessment_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/job-assessment' %}bg-gold-500/20 text-gold-300 border border-gold-500/40 font-bold shadow-sm{% else %}text-slate-300 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
+                        <i class="fa-solid fa-magnifying-glass-chart text-base w-5 text-center text-gold-400"></i>
+                        <span class="flex-1">Job Assessment</span>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-gold-500/20 text-gold-300 border border-gold-500/30 font-bold">Packages</span>
+                    </a>
                     
-                    <!-- 1. Dashboard -->
+                    <!-- 2. Dashboard -->
                     <a href="{{ url_for('dashboard') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
                         <i class="fa-solid fa-gauge-high text-base w-5 text-center text-forest-400"></i>
                         <span>Dashboard</span>
                     </a>
 
-                    <!-- 2. Careers -->
+                    <!-- 3. Mock Test Arena -->
+                    <a href="{{ url_for('mock_test_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/mock-test' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-300 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
+                        <i class="fa-solid fa-stopwatch text-base w-5 text-center text-emerald-400"></i>
+                        <span class="flex-1">Mock Test Arena</span>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">Timed</span>
+                    </a>
+
+                    <!-- 4. Careers -->
                     <a href="{{ url_for('careers_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/careers' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
                         <i class="fa-solid fa-compass text-base w-5 text-center text-gold-400"></i>
                         <span class="flex-1">Careers & Security</span>
-                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-gold-500/20 text-gold-300 border border-gold-500/30 font-bold">10 Domains</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-gold-500/20 text-gold-300 border border-gold-500/30 font-bold">10 Roles</span>
                     </a>
 
-                    <!-- 3. Roadmap -->
+                    <!-- 5. Placement Tracker -->
+                    <a href="{{ url_for('placements_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/placements' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
+                        <i class="fa-solid fa-briefcase text-base w-5 text-center text-amber-400"></i>
+                        <span class="flex-1">Placement Tracker</span>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">CTC</span>
+                    </a>
+
+                    <!-- 6. Roadmap -->
                     <a href="{{ url_for('roadmap_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/roadmap' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
                         <i class="fa-solid fa-calendar-week text-base w-5 text-center text-emerald-400"></i>
                         <span>Study Roadmap</span>
                     </a>
 
-                    <!-- 4. Progress -->
+                    <!-- 7. Progress -->
                     <a href="{{ url_for('progress_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/progress' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
                         <i class="fa-solid fa-chart-column text-base w-5 text-center text-teal-400"></i>
                         <span>Progress & Focus</span>
                     </a>
 
-                    <!-- 5. Assistant -->
+                    <!-- 8. Assistant -->
                     <a href="{{ url_for('assistant_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/assistant' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
                         <i class="fa-solid fa-robot text-base w-5 text-center text-gold-400"></i>
                         <span class="flex-1">AI Assistant</span>
                         <span class="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-forest-500/20 text-forest-300">Aura</span>
                     </a>
 
-                    <!-- 6. Resources Vault -->
+                    <!-- 9. Resources Vault -->
                     <a href="{{ url_for('resources_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/resources' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
                         <i class="fa-solid fa-graduation-cap text-base w-5 text-center text-forest-400"></i>
                         <span class="flex-1">Resource Vault</span>
                         <span class="text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Free</span>
                     </a>
 
-                    <!-- 7. Profile -->
+                    <!-- 10. Profile -->
                     <a href="{{ url_for('profile_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 {% if request.path == '/profile' %}bg-forest-600/25 text-forest-300 border border-forest-500/40 font-bold shadow-sm{% else %}text-slate-400 hover:text-slate-100 hover:bg-[#0f2e28]{% endif %}">
                         <i class="fa-solid fa-user-gear text-base w-5 text-center text-slate-400"></i>
                         <span>Profile & Resume</span>
                     </a>
 
-                    <!-- 8. Printable Diagnostic Report -->
+                    <!-- 11. Printable Diagnostic Report -->
                     <a href="{{ url_for('report_page') }}" target="_blank" class="sidebar-link flex items-center space-x-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-[#0f2e28] transition border border-transparent hover:border-[#1b4e44]">
                         <i class="fa-solid fa-file-invoice text-sm w-5 text-center text-forest-400"></i>
                         <span>Diagnostic Report</span>
                         <i class="fa-solid fa-arrow-up-right-from-square text-[9px] ml-auto opacity-70"></i>
                     </a>
 
-                    <!-- 9. College Viva & Interview Guide -->
+                    <!-- 12. College Viva & Interview Guide -->
                     <a href="{{ url_for('viva_guide_page') }}" class="sidebar-link flex items-center space-x-3 px-3.5 py-2 rounded-xl text-xs font-bold transition border {% if request.path == '/viva-guide' %}bg-forest-600/30 text-gold-300 border-gold-500/50 shadow-sm{% else %}text-gold-400 hover:text-white hover:bg-[#0f2e28] border-transparent hover:border-[#1b4e44]{% endif %}">
                         <i class="fa-solid fa-graduation-cap text-sm w-5 text-center text-gold-400"></i>
                         <span class="flex-1">Viva & Interview Guide</span>
@@ -211,14 +269,18 @@
                     </a>
                 </div>
 
-                <!-- Slide 8 Metrics Mini Card -->
+                <!-- Target Role & Package Mini Card -->
                 <div class="bg-gradient-to-br from-[#0c2822] to-[#123830] p-4 rounded-2xl border border-[#1d5246] text-xs">
-                    <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center justify-between mb-1.5">
                         <span class="font-bold text-slate-300">Target Role</span>
                         <span class="text-gold-400 font-extrabold">{{ profile.career_match_pct }}% Match</span>
                     </div>
                     <p class="font-semibold text-white truncate text-[11px] mb-2">{{ profile.target_career }}</p>
                     <div class="flex items-center justify-between text-[11px] pt-2 border-t border-[#1d5246] text-slate-400">
+                        <span>Fresher CTC:</span>
+                        <span class="font-extrabold text-forest-400">{{ profile.target_package.fresher_inr if profile.target_package else 'INR 10 - 18 LPA' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] pt-1.5 text-slate-400">
                         <span>Unresolved Gaps:</span>
                         <span class="font-extrabold text-amber-400">{{ profile.skill_gaps_count }} Skills</span>
                     </div>
@@ -226,7 +288,7 @@
             </div>
 
             <!-- Sidebar Footer -->
-            <div class="p-4 border-t border-[#163f37] text-slate-500 text-xs">
+            <div class="p-4 border-t border-[#163f37] text-slate-500 text-xs space-y-2">
                 <div class="flex items-center justify-between">
                     <span>CS Capstone Project</span>
                     <span class="flex items-center space-x-1.5 text-forest-400">
@@ -360,6 +422,39 @@
 
             <div class="mt-6 flex justify-end">
                 <button onclick="closeModal('levelSwitchModal')" class="px-5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white bg-[#0f2e28]">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- In-App YouTube Video Player Modal -->
+    <div id="videoPlayerModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm hidden p-4">
+        <div class="bg-[#0c2621] border border-[#1d5246] w-full max-w-4xl rounded-3xl overflow-hidden shadow-2xl relative">
+            <div class="p-4 sm:p-5 border-b border-[#18463c] flex items-center justify-between bg-[#081e1a]">
+                <div class="min-w-0 pr-4">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-red-400 flex items-center space-x-1.5">
+                        <i class="fa-brands fa-youtube"></i>
+                        <span id="vpChannel">YouTube Course</span>
+                    </span>
+                    <h3 class="text-sm sm:text-base font-extrabold text-white truncate mt-0.5" id="vpTitle">Video Title</h3>
+                </div>
+                <div class="flex items-center space-x-2 flex-shrink-0">
+                    <a id="vpDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition flex items-center space-x-1.5">
+                        <span>Open on YouTube</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                    </a>
+                    <button type="button" onclick="closeVideoPlayer()" class="w-9 h-9 rounded-xl bg-[#0c2621] hover:bg-[#133831] text-slate-300 hover:text-white border border-[#1b4d42] flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="aspect-video w-full bg-black">
+                <iframe id="vpIframe" class="w-full h-full" src="" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+            </div>
+            <div class="p-3 sm:px-5 bg-[#081e1a] border-t border-[#18463c] flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                <span>If the creator disabled embedded playback on external sites, click <strong class="text-white">Open on YouTube</strong> above.</span>
+                <a id="vpSearchLink" href="#" target="_blank" rel="noopener noreferrer" class="text-gold-400 hover:underline font-bold">
+                    <i class="fa-solid fa-magnifying-glass mr-1"></i> Find More Tutorials on YouTube
+                </a>
             </div>
         </div>
     </div>

@@ -20,14 +20,18 @@
                     Major: <strong class="text-white">{{ profile.major }}</strong> | Target Role: <strong class="text-gold-400">{{ profile.target_career }}</strong> | Marks/GPA: <strong class="text-forest-400">{{ profile.gpa }} CGPA ({{ profile.marks_percentage }}%)</strong>
                 </p>
             </div>
-            <div class="flex items-center space-x-3">
-                <a href="{{ url_for('roadmap_page') }}" class="px-4 py-2.5 rounded-xl bg-forest-600 hover:bg-forest-500 text-white text-xs font-bold shadow-lg shadow-forest-900/40 flex items-center space-x-2 transition">
-                    <i class="fa-solid fa-calendar-week"></i>
-                    <span>Week-Wise Roadmap</span>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a href="{{ url_for('job_assessment_page') }}" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-xs font-extrabold shadow-lg flex items-center space-x-2 transition">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                    <span>Job Assessment & Packages</span>
                 </a>
-                <a href="{{ url_for('careers_page') }}" class="px-4 py-2.5 rounded-xl bg-[#0f2e28] hover:bg-[#16433b] text-slate-200 text-xs font-bold border border-[#1f5449] flex items-center space-x-2 transition">
-                    <i class="fa-solid fa-compass text-gold-400"></i>
-                    <span>Career Match Engine</span>
+                <a href="{{ url_for('mock_test_page') }}" class="px-4 py-2.5 rounded-xl bg-forest-600 hover:bg-forest-500 text-white text-xs font-bold shadow-lg shadow-forest-900/40 flex items-center space-x-2 transition">
+                    <i class="fa-solid fa-stopwatch"></i>
+                    <span>Mock Test Arena</span>
+                </a>
+                <a href="{{ url_for('roadmap_page') }}" class="px-4 py-2.5 rounded-xl bg-[#0f2e28] hover:bg-[#16433b] text-slate-200 text-xs font-bold border border-[#1f5449] flex items-center space-x-2 transition">
+                    <i class="fa-solid fa-calendar-week text-emerald-400"></i>
+                    <span>Study Roadmap</span>
                 </a>
             </div>
         </div>
@@ -113,6 +117,61 @@
             </div>
         </div>
 
+    </div>
+
+    <!-- Target Role Compensation Package & Mock Test Readiness Strip -->
+    {% set tp = profile.target_package %}
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-8 bg-[#0c2621] border border-[#1b4d42] rounded-3xl p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-sack-dollar text-gold-400"></i>
+                    <h3 class="text-sm font-extrabold text-white">Role Compensation Packages: <span class="text-gold-400">{{ profile.target_career }}</span></h3>
+                </div>
+                <a href="{{ url_for('job_assessment_page') }}" class="text-xs font-bold text-forest-400 hover:underline">Compare All 10 Role Packages &rarr;</a>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="p-3 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                    <span class="text-[10px] uppercase font-bold text-slate-400 block">Intern Stipend</span>
+                    <span class="text-xs font-extrabold text-teal-300">{{ tp.intern_stipend_inr if tp else 'INR 45K - 1.2L / mo' }}</span>
+                </div>
+                <div class="p-3 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                    <span class="text-[10px] uppercase font-bold text-slate-400 block">Fresher (0-1 Yr)</span>
+                    <span class="text-xs font-extrabold text-forest-400">{{ tp.fresher_inr if tp else 'INR 10 - 18 LPA' }}</span>
+                </div>
+                <div class="p-3 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                    <span class="text-[10px] uppercase font-bold text-slate-400 block">Mid-Level (2-4 Yrs)</span>
+                    <span class="text-xs font-extrabold text-gold-300">{{ tp.mid_inr if tp else 'INR 20 - 34 LPA' }}</span>
+                </div>
+                <div class="p-3 rounded-2xl bg-[#081e1a] border border-[#18463c]">
+                    <span class="text-[10px] uppercase font-bold text-slate-400 block">Senior / FAANG</span>
+                    <span class="text-xs font-extrabold text-amber-300">{{ tp.senior_inr if tp else 'INR 38 - 70+ LPA' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-4 bg-[#0c2621] border border-[#1b4d42] rounded-3xl p-5 shadow-sm flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Mock Test Readiness</span>
+                    <div class="flex items-baseline space-x-2 mt-1">
+                        <span class="text-2xl font-black text-emerald-400">
+                            {% if profile.mock_avg is not none %}{{ profile.mock_avg }}%{% else %}--{% endif %}
+                        </span>
+                        <span class="text-xs text-slate-400">({{ profile.mock_tests_taken }} attempts)</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('mock_test_page') }}" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-xs font-extrabold transition">
+                    Start Test
+                </a>
+            </div>
+            <div class="pt-3 mt-3 border-t border-[#163f37] flex items-center justify-between text-[11px]">
+                <span class="text-slate-400 truncate max-w-[180px]">
+                    {% if profile.latest_mock %}Last: {{ profile.latest_mock.grade }}{% else %}Practice timed MCQs now{% endif %}
+                </span>
+                <a href="{{ url_for('placements_page') }}" class="text-gold-400 hover:underline font-bold">Placement Tracker &rarr;</a>
+            </div>
+        </div>
     </div>
 
     <!-- Charts Row: Slide 8 Skill Levels (%) Bar Chart + 7-Day Study Trend -->

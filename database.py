@@ -13,12 +13,14 @@ import sqlite3
 import json
 import os
 from datetime import datetime, timedelta
+from werkzeug.security import generate_password_hash
 
 DB_PATH = os.path.join(os.path.dirname(__file__), "edupulse.db")
 
 def get_db():
     conn = sqlite3.connect(DB_PATH, timeout=30.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 30000")
     return conn
 
 def init_db():
@@ -69,6 +71,7 @@ def init_db():
         ("career_goals", "TEXT DEFAULT ''"),
         ("experience_level", "TEXT DEFAULT 'Intermediate'"),
         ("learning_style", "TEXT DEFAULT 'Visual & Hands-on'"),
+        ("user_id", "INTEGER DEFAULT 1"),
     ]
     for col_name, col_type in needed_cols:
         if col_name not in existing_cols:
@@ -213,6 +216,54 @@ def init_db():
         )
     """)
 
+    # 10. Users Authentication Table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            full_name TEXT NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            role TEXT DEFAULT 'student',
+            experience_level TEXT DEFAULT 'Intermediate',
+            onboarding_completed INTEGER DEFAULT 0,
+            created_at TEXT NOT NULL
+        )
+    """)
+
+    # 11. Mock Test Attempts Table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS mock_test_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER DEFAULT 1,
+            role_id TEXT NOT NULL,
+            role_title TEXT NOT NULL,
+            difficulty TEXT DEFAULT 'Mixed',
+            total_questions INTEGER NOT NULL,
+            correct_count INTEGER NOT NULL,
+            score_pct INTEGER NOT NULL,
+            grade TEXT,
+            time_taken_seconds INTEGER DEFAULT 0,
+            weak_topics_json TEXT DEFAULT '[]',
+            details_json TEXT DEFAULT '[]',
+            created_at TEXT NOT NULL
+        )
+    """)
+
+    # 12. Placement & Job Application Tracker Table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS placement_applications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER DEFAULT 1,
+            company_name TEXT NOT NULL,
+            role_title TEXT NOT NULL,
+            package_lpa TEXT NOT NULL,
+            stage TEXT DEFAULT 'Applied',
+            deadline TEXT,
+            notes TEXT,
+            created_at TEXT NOT NULL
+        )
+    """)
+
     conn.commit()
 
     # Seed presets if empty
@@ -236,6 +287,12 @@ def init_db():
     cursor.execute("SELECT COUNT(*) FROM weekly_roadmap")
     if cursor.fetchone()[0] == 0:
         seed_roadmap_data(cursor)
+        conn.commit()
+
+    # Seed default login users, sample mock test attempts, and placement tracker
+    cursor.execute("SELECT COUNT(*) FROM users")
+    if cursor.fetchone()[0] == 0:
+        seed_users_and_placements(cursor)
         conn.commit()
 
     conn.close()
@@ -461,6 +518,133 @@ def seed_presentation_data(cursor):
         "general",
         today.strftime("%Y-%m-%d %H:%M")
     ))
+
+
+def seed_users_and_placements(cursor):
+    """Seeds demo authentication accounts, sample mock tests, and placement applications."""
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    # Ensure primary student_profile row is linked to user_id=1
+    cursor.execute("UPDATE student_profile SET user_id = 1 WHERE id = (SELECT id FROM student_profile ORDER BY id ASC LIMIT 1)")
+
+    demo_users = [
+        ("Arman Pandey", "arman.pandey@university.edu", generate_password_hash("arman123"), "student", "Intermediate", 1, now_str),
+        ("Priya Sharma", "priya.sharma@university.edu", generate_password_hash("priya123"), "student", "Beginner", 0, now_str),
+        ("Rahul Verma", "rahul.verma@university.edu", generate_password_hash("rahul123"), "student", "Pro", 1, now_str),
+    ]
+    cursor.executemany("""
+        INSERT OR IGNORE INTO users (full_name, email, password_hash, role, experience_level, onboarding_completed, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, demo_users)
+
+    # Seed profiles for Priya (user_id=2) and Rahul (user_id=3) if not present
+    cursor.execute("SELECT COUNT(*) FROM student_profile WHERE user_id = 2")
+    if cursor.fetchone()[0] == 0:
+        cursor.execute("""
+            INSERT INTO student_profile (
+                user_id, full_name, email, university, major, current_semester,
+                gpa, marks_percentage, target_career, career_match_pct, skill_gaps_count, job_security_score,
+                bio, skills_json, skill_levels_json, interests_json, experience_level, study_streak, weekly_goal_hours
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            2, "Priya Sharma", "priya.sharma@university.edu", "Apex Institute of Technology",
+            "Computer Science & Engineering", "2nd Semester (1st Year)", 8.2, 81.5,
+            "Full Stack Cloud Software Engineer", 78, 6, 82,
+            "First-year student starting my programming journey from fundamentals to my first web project.",
+            json.dumps(["Python", "Git", "Problem Solving"]),
+            json.dumps({"Core Programming": 72, "Data Structures": 48, "Cloud & Systems": 38, "Full Stack Architecture": 66, "SQL & Data Stores": 52}),
+            json.dumps(["Web Development", "Software Development"]),
+            "Beginner", 4, 15
+        ))
+
+    cursor.execute("SELECT COUNT(*) FROM student_profile WHERE user_id = 3")
+    if cursor.fetchone()[0] == 0:
+        cursor.execute("""
+            INSERT INTO student_profile (
+                user_id, full_name, email, university, major, current_semester,
+                gpa, marks_percentage, target_career, career_match_pct, skill_gaps_count, job_security_score,
+                bio, skills_json, skill_levels_json, interests_json, experience_level, study_streak, weekly_goal_hours
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            3, "Rahul Verma", "rahul.verma@university.edu", "Apex Institute of Technology",
+            "Computer Science & Engineering", "8th Semester (Final Year)", 9.4, 92.0,
+            "Low-Level Systems, Embedded & OS Kernel Engineer", 96, 2, 98,
+            "Final-year student preparing for top-tier product placements in distributed systems, C++/Rust, and kernel internals.",
+            json.dumps(["C++", "Rust", "Linux", "Operating Systems", "Data Structures", "Docker", "System Design"]),
+            json.dumps({"Core Programming": 96, "Data Structures": 94, "Cloud & Systems": 88, "Low-Level Systems": 92, "SQL & Data Stores": 85}),
+            json.dumps(["Low-Level Systems", "Operating Systems"]),
+            "Pro", 19, 35
+        ))
+
+    # Seed sample mock test attempts for user_id=1
+    cursor.execute("SELECT COUNT(*) FROM mock_test_attempts")
+    if cursor.fetchone()[0] == 0:
+        today = datetime.now()
+        sample_attempts = [
+            (1, "ai_ml_engineer", "AI, Machine Learning & LLM Engineer", "Intermediate", 10, 8, 80, "A (Strong Placement Fit)", 412,
+             json.dumps(["LLM Fine-Tuning", "MLOps & Serving"]), json.dumps([]), (today - timedelta(days=4)).strftime("%Y-%m-%d %H:%M")),
+            (1, "all", "All-Role Placement Readiness & Core CS", "Mixed", 10, 9, 90, "A+ (FAANG Ready)", 365,
+             json.dumps(["System Design"]), json.dumps([]), (today - timedelta(days=1)).strftime("%Y-%m-%d %H:%M")),
+        ]
+        cursor.executemany("""
+            INSERT INTO mock_test_attempts (
+                user_id, role_id, role_title, difficulty, total_questions, correct_count,
+                score_pct, grade, time_taken_seconds, weak_topics_json, details_json, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, sample_attempts)
+
+    # Seed sample placement applications for user_id=1
+    cursor.execute("SELECT COUNT(*) FROM placement_applications")
+    if cursor.fetchone()[0] == 0:
+        today = datetime.now()
+        apps = [
+            (1, "Microsoft IDC", "Software / AI Engineer (SDE-1)", "18.5 LPA", "Online Assessment", (today + timedelta(days=5)).strftime("%Y-%m-%d"), "Revise Graph DP & PyTorch RAG pipeline"),
+            (1, "Google India", "AI/ML Engineering Intern", "1.1L / mo Stipend", "Technical Round", (today + timedelta(days=9)).strftime("%Y-%m-%d"), "Practice Transformers & System Design"),
+            (1, "Atlassian", "Full Stack Cloud Engineer", "24.0 LPA", "Applied", (today + timedelta(days=14)).strftime("%Y-%m-%d"), "Referral submitted via alumni network"),
+            (1, "Razorpay", "Backend & Data Systems SDE", "16.0 LPA", "Wishlist", (today + timedelta(days=20)).strftime("%Y-%m-%d"), "Build Redis rate limiter demo project"),
+        ]
+        cursor.executemany("""
+            INSERT INTO placement_applications (
+                user_id, company_name, role_title, package_lpa, stage, deadline, notes, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, [(a[0], a[1], a[2], a[3], a[4], a[5], a[6], now_str) for a in apps])
+
+
+def create_profile_for_user(user_id, full_name, email, experience_level="Intermediate"):
+    """Creates a clean initial student_profile row for a newly registered user."""
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM student_profile WHERE user_id = ?", (user_id,))
+    if not cursor.fetchone():
+        cursor.execute("""
+            INSERT INTO student_profile (
+                user_id, full_name, email, university, major, current_semester,
+                gpa, marks_percentage, target_career, career_match_pct, skill_gaps_count, job_security_score,
+                bio, skills_json, skill_levels_json, interests_json, experience_level, study_streak, weekly_goal_hours
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            user_id,
+            full_name,
+            email,
+            "Apex Institute of Technology & Science",
+            "Computer Science & Engineering",
+            "6th Semester",
+            8.5,
+            85.0,
+            "AI, Machine Learning & LLM Engineer",
+            78,
+            5,
+            88,
+            f"Student profile for {full_name}. Ready to assess career matches, role packages, and mock tests.",
+            json.dumps(["Python", "SQL", "Git"]),
+            json.dumps({"Core Programming": 75, "Data Structures": 65, "Cloud & Systems": 55, "Machine Learning": 60, "SQL & Data Stores": 70}),
+            json.dumps(["Artificial Intelligence", "Software Development"]),
+            experience_level if experience_level in ("Beginner", "Intermediate", "Pro") else "Intermediate",
+            1,
+            20
+        ))
+        conn.commit()
+    conn.close()
 
 if __name__ == "__main__":
     init_db()

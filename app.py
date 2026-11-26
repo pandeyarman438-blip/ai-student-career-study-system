@@ -12,7 +12,9 @@ Matches the presentation architecture (Slide 4) and screen navigation (Slide 8):
 - Report (/report)
 """
 
-from flask import Flask, render_template, request, jsonify, redirect, url_for, send_file
+from flask import Flask, render_template, request, jsonify, redirect, url_for, send_file, session, flash
+from functools import wraps
+from werkzeug.security import generate_password_hash, check_password_hash
 import json
 import os
 from datetime import datetime, timedelta
@@ -20,26 +22,67 @@ import database
 import ai_engine
 
 app = Flask(__name__)
-app.secret_key = "ai_student_career_study_system_secure_key"
+app.secret_key = os.environ.get("SECRET_KEY", "ai_student_career_study_system_secure_key")
 
 # Ensure database is initialized
 database.init_db()
 
-def get_current_profile():
+
+def login_required(f):
+    """Protects web pages and APIs behind user authentication."""
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if "user_id" not in session:
+            if request.path.startswith("/api/"):
+                return jsonify({"success": False, "error": "Authentication required. Please log in."}), 401
+            return redirect(url_for("login_page", next=request.path))
+        return f(*args, **kwargs)
+    return decorated
+
+
+def get_mock_stats_for_user(user_id):
+    """Returns summary mock test statistics for a user."""
     conn = database.get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM student_profile LIMIT 1")
+    cursor.execute("""
+        SELECT COUNT(*) as total, COALESCE(AVG(score_pct), 0) as avg_score, COALESCE(MAX(score_pct), 0) as best_score
+        FROM mock_test_attempts WHERE user_id = ?
+    """, (user_id,))
     row = cursor.fetchone()
+    cursor.execute("""
+        SELECT id, role_title, score_pct, grade, created_at
+        FROM mock_test_attempts WHERE user_id = ? ORDER BY id DESC LIMIT 1
+    """, (user_id,))
+    latest = cursor.fetchone()
     conn.close()
+    return {
+        "total": row["total"] if row else 0,
+        "avg_score": int(round(row["avg_score"])) if row and row["total"] > 0 else None,
+        "best_score": row["best_score"] if row else 0,
+        "latest": dict(latest) if latest else None
+    }
+
+
+def get_current_profile():
+    user_id = session.get("user_id", 1)
+    conn = database.get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM student_profile WHERE user_id = ? ORDER BY id ASC LIMIT 1", (user_id,))
+    row = cursor.fetchone()
+    if not row:
+        cursor.execute("SELECT * FROM student_profile ORDER BY id ASC LIMIT 1")
+        row = cursor.fetchone()
+    conn.close()
+
     if row:
         p = dict(row)
         try:
             p['skills'] = json.loads(p.get('skills_json') or '[]')
-        except:
+        except Exception:
             p['skills'] = []
         try:
             p['skill_levels'] = json.loads(p.get('skill_levels_json') or '{}')
-        except:
+        except Exception:
             p['skill_levels'] = {}
         if not p.get('skill_levels'):
             p['skill_levels'] = {
@@ -51,43 +94,208 @@ def get_current_profile():
             }
         try:
             p['interests'] = json.loads(p.get('interests_json') or '[]')
-        except:
+        except Exception:
             p['interests'] = ["Artificial Intelligence", "Machine Learning"]
         if not p.get('marks_percentage'):
             p['marks_percentage'] = 85.0
         if not p.get('career_match_pct'):
             p['career_match_pct'] = 92
-        if not p.get('skill_gaps_count'):
+        if p.get('skill_gaps_count') is None:
             p['skill_gaps_count'] = 4
         if not p.get('job_security_score'):
             p['job_security_score'] = 96
         if not p.get('experience_level'):
             p['experience_level'] = "Intermediate"
-        return p
-    return {
-        "full_name": "Arman Pandey",
-        "email": "arman.pandey@university.edu",
-        "university": "Apex Institute of Technology & Science",
-        "major": "Computer Science & Engineering",
-        "current_semester": "6th Semester",
-        "gpa": 8.85,
-        "marks_percentage": 86.4,
-        "target_career": "AI, Machine Learning & LLM Engineer",
-        "career_match_pct": 92,
-        "skill_gaps_count": 4,
-        "job_security_score": 96,
-        "experience_level": "Intermediate",
-        "bio": "Dedicated CS student passionate about artificial intelligence, neural networks, and scalable distributed systems.",
-        "skills": ["Python", "SQL", "Data Structures", "Machine Learning Basics", "Git"],
-        "skill_levels": {"Core Programming": 88, "Data Structures": 75, "Cloud & Systems": 65, "Machine Learning": 70, "SQL & Data Stores": 80},
-        "interests": ["Artificial Intelligence", "Machine Learning", "Software Development"],
-        "study_streak": 8,
-        "weekly_goal_hours": 25
+    else:
+        p = {
+            "id": 1,
+            "user_id": user_id,
+            "full_name": session.get("user_name", "Arman Pandey"),
+            "email": session.get("user_email", "arman.pandey@university.edu"),
+            "university": "Apex Institute of Technology & Science",
+            "major": "Computer Science & Engineering",
+            "current_semester": "6th Semester",
+            "gpa": 8.85,
+            "marks_percentage": 86.4,
+            "target_career": "AI, Machine Learning & LLM Engineer",
+            "career_match_pct": 92,
+            "skill_gaps_count": 4,
+            "job_security_score": 96,
+            "experience_level": "Intermediate",
+            "bio": "Dedicated CS student passionate about artificial intelligence, neural networks, and scalable distributed systems.",
+            "skills": ["Python", "SQL", "Data Structures", "Machine Learning Basics", "Git"],
+            "skill_levels": {"Core Programming": 88, "Data Structures": 75, "Cloud & Systems": 65, "Machine Learning": 70, "SQL & Data Stores": 80},
+            "interests": ["Artificial Intelligence", "Machine Learning", "Software Development"],
+            "study_streak": 8,
+            "weekly_goal_hours": 25
+        }
+
+    # Enrich with Target Role Package & Mock Test Stats
+    role_obj = ai_engine.get_role_package_by_title(p.get("target_career", ""))
+    p["target_package"] = role_obj.get("packages", {})
+    mock_stats = get_mock_stats_for_user(user_id)
+    p["mock_avg"] = mock_stats["avg_score"]
+    p["mock_tests_taken"] = mock_stats["total"]
+    p["latest_mock"] = mock_stats["latest"]
+    return p
+
+
+@app.context_processor
+def inject_global_context():
+    """Provides notification alerts & auth state to all templates cleanly."""
+    if "user_id" not in session:
+        return {"nav_notifications": [], "is_authenticated": False}
+    try:
+        prof = get_current_profile()
+        pkg = prof.get("target_package", {})
+        alerts = [
+            {
+                "icon": "fa-indian-rupee-sign",
+                "tone": "gold",
+                "title": f"Target Role Package: {pkg.get('fresher_inr', 'INR 10 - 18 LPA')}",
+                "desc": f"Fresher band for {prof.get('target_career')}. Senior reaches {pkg.get('senior_inr', '38+ LPA')}.",
+                "url": url_for("job_assessment_page")
+            },
+            {
+                "icon": "fa-triangle-exclamation",
+                "tone": "amber",
+                "title": f"{prof.get('skill_gaps_count', 0)} Skill Gaps Remaining",
+                "desc": "Complete weekly roadmap milestones to boost your placement readiness.",
+                "url": url_for("roadmap_page")
+            }
+        ]
+        if prof.get("mock_avg") is not None:
+            alerts.append({
+                "icon": "fa-clipboard-check",
+                "tone": "emerald",
+                "title": f"Mock Test Avg: {prof['mock_avg']}% ({prof['mock_tests_taken']} tests)",
+                "desc": "Take a role-specific timed mock test to sharpen placement readiness.",
+                "url": url_for("mock_test_page")
+            })
+        else:
+            alerts.append({
+                "icon": "fa-stopwatch",
+                "tone": "emerald",
+                "title": "Take Your First Mock Test",
+                "desc": "Test your DSA & role-specific knowledge with instant solutions.",
+                "url": url_for("mock_test_page")
+            })
+        return {"nav_notifications": alerts, "is_authenticated": True}
+    except Exception:
+        return {"nav_notifications": [], "is_authenticated": True}
+
+
+# ==================== AUTHENTICATION PAGES ====================
+
+@app.route('/login', methods=['GET', 'POST'])
+def login_page():
+    """First screen shown to unauthenticated visitors: Sign In & Account Creation."""
+    if "user_id" in session:
+        return redirect(url_for("job_assessment_page"))
+
+    if request.method == 'POST':
+        email = (request.form.get('email') or '').strip().lower()
+        password = request.form.get('password') or ''
+
+        conn = database.get_db()
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM users WHERE LOWER(email) = ?", (email,))
+        user = cursor.fetchone()
+        conn.close()
+
+        if user and check_password_hash(user["password_hash"], password):
+            session["user_id"] = user["id"]
+            session["user_email"] = user["email"]
+            session["user_name"] = user["full_name"]
+            next_url = request.args.get("next") or request.form.get("next") or ""
+            if next_url and next_url.startswith("/") and next_url != "/":
+                return redirect(next_url)
+            return redirect(url_for("job_assessment_page"))
+
+        flash("Invalid email or password. Try demo credentials or register a new account.", "error")
+        return render_template("login.html", active_tab="login", prefill_email=email)
+
+    return render_template("login.html", active_tab="login")
+
+
+@app.route('/register', methods=['GET', 'POST'])
+def register_page():
+    """Creates a new student account, initializes profile, and opens Job Assessment."""
+    if "user_id" in session:
+        return redirect(url_for("job_assessment_page"))
+
+    if request.method == 'GET':
+        return render_template("login.html", active_tab="register")
+
+    full_name = (request.form.get('full_name') or '').strip()
+    email = (request.form.get('email') or '').strip().lower()
+    password = request.form.get('password') or ''
+    exp_level = (request.form.get('experience_level') or 'Intermediate').strip()
+
+    if not full_name or not email or len(password) < 4:
+        flash("Please enter your full name, valid email, and password (min 4 characters).", "error")
+        return render_template("login.html", active_tab="register", prefill_email=email, prefill_name=full_name)
+
+    conn = database.get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM users WHERE LOWER(email) = ?", (email,))
+    if cursor.fetchone():
+        conn.close()
+        flash("An account with this email already exists. Please sign in.", "error")
+        return render_template("login.html", active_tab="login", prefill_email=email)
+
+    cursor.execute("""
+        INSERT INTO users (full_name, email, password_hash, role, experience_level, onboarding_completed, created_at)
+        VALUES (?, ?, ?, 'student', ?, 0, ?)
+    """, (full_name, email, generate_password_hash(password), exp_level, datetime.now().strftime("%Y-%m-%d %H:%M")))
+    new_user_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+
+    database.create_profile_for_user(new_user_id, full_name, email, exp_level)
+
+    session["user_id"] = new_user_id
+    session["user_email"] = email
+    session["user_name"] = full_name
+    return redirect(url_for("job_assessment_page"))
+
+
+@app.route('/demo-login/<preset_key>')
+def demo_login(preset_key):
+    """One-click demo sign-in for quick presentation & testing."""
+    email_map = {
+        "intermediate": "arman.pandey@university.edu",
+        "beginner": "priya.sharma@university.edu",
+        "pro": "rahul.verma@university.edu"
     }
+    target_email = email_map.get(preset_key.lower(), "arman.pandey@university.edu")
+
+    conn = database.get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM users WHERE LOWER(email) = ?", (target_email,))
+    user = cursor.fetchone()
+    conn.close()
+
+    if user:
+        session["user_id"] = user["id"]
+        session["user_email"] = user["email"]
+        session["user_name"] = user["full_name"]
+        return redirect(url_for("job_assessment_page"))
+
+    flash("Demo account unavailable. Please register.", "error")
+    return redirect(url_for("login_page"))
+
+
+@app.route('/logout')
+def logout_page():
+    """Logs out the current user and returns to Login page."""
+    session.clear()
+    return redirect(url_for("login_page"))
 
 # ==================== PRESENTATION ALIGNED PAGES ====================
 
 @app.route('/')
+@login_required
 def dashboard():
     """
     Screen 1: Dashboard (Slide 8)
@@ -161,7 +369,112 @@ def dashboard():
         upcoming_weeks=upcoming_weeks
     )
 
+@app.route('/job-assessment')
+@login_required
+def job_assessment_page():
+    """
+    Post-Login All-Job Assessment & Role-Wise Package Explorer.
+    Evaluates student across all 10 tech industry roles, displays personalized
+    starting CTC estimates, Fresher/Mid/Senior packages, and readiness verdicts.
+    """
+    profile = get_current_profile()
+    mock_avg = profile.get("mock_avg")
+    assessments = ai_engine.analyze_all_jobs_with_packages({
+        "skills": profile.get("skills", ["Python", "SQL", "Data Structures"]),
+        "interests": profile.get("interests", ["Artificial Intelligence", "Machine Learning"]),
+        "marks_percentage": profile.get("marks_percentage", 85.0),
+        "experience_level": profile.get("experience_level", "Intermediate"),
+        "coding_comfort": 8 if profile.get("experience_level") != "Beginner" else 5,
+        "math_comfort": 8 if profile.get("experience_level") != "Beginner" else 5,
+        "project_count": 3 if profile.get("experience_level") == "Intermediate" else (5 if profile.get("experience_level") == "Pro" else 1)
+    }, mock_avg=mock_avg)
+
+    sec_info = ai_engine.calculate_job_security_index(
+        profile.get("skills", []),
+        experience_level=profile.get("experience_level", "Intermediate"),
+        marks=profile.get("marks_percentage", 85.0)
+    )
+
+    # Chart data for Role Package Comparison (INR LPA)
+    pkg_chart = {
+        "labels": [a["profile"]["title"].split("&")[0].split(",")[0].strip() for a in assessments],
+        "fresher_max": [a["packages"].get("fresher_max_lpa", 15) for a in assessments],
+        "mid_max": [a["packages"].get("mid_max_lpa", 28) for a in assessments],
+        "senior_max": [a["packages"].get("senior_max_lpa", 55) for a in assessments],
+    }
+
+    return render_template(
+        'job_assessment.html',
+        profile=profile,
+        assessments=assessments,
+        job_security=sec_info,
+        pkg_chart=json.dumps(pkg_chart)
+    )
+
+
+@app.route('/mock-test')
+@login_required
+def mock_test_page():
+    """Interactive Timed Mock Test Arena across all 10 tech roles + Core CS."""
+    profile = get_current_profile()
+    user_id = session.get("user_id", 1)
+    conn = database.get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT * FROM mock_test_attempts WHERE user_id = ? ORDER BY id DESC LIMIT 15
+    """, (user_id,))
+    attempts = [dict(r) for r in cursor.fetchall()]
+    for a in attempts:
+        try:
+            a["weak_topics"] = json.loads(a.get("weak_topics_json") or "[]")
+        except Exception:
+            a["weak_topics"] = []
+    conn.close()
+
+    mock_stats = get_mock_stats_for_user(user_id)
+    trend_labels = [a["created_at"][:10] for a in reversed(attempts[:8])]
+    trend_scores = [a["score_pct"] for a in reversed(attempts[:8])]
+
+    return render_template(
+        'mock_test.html',
+        profile=profile,
+        all_careers=ai_engine.CAREER_PROFILES,
+        attempts=attempts,
+        mock_stats=mock_stats,
+        trend_labels=json.dumps(trend_labels),
+        trend_scores=json.dumps(trend_scores)
+    )
+
+
+@app.route('/placements')
+@login_required
+def placements_page():
+    """Company Placement & Offer Pipeline Tracker."""
+    profile = get_current_profile()
+    user_id = session.get("user_id", 1)
+    conn = database.get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT * FROM placement_applications WHERE user_id = ? ORDER BY id DESC
+    """, (user_id,))
+    applications = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+
+    stages = ["Wishlist", "Applied", "Online Assessment", "Technical Round", "HR Round", "Offer Received"]
+    stage_counts = {s: sum(1 for a in applications if a["stage"] == s) for s in stages}
+
+    return render_template(
+        'placements.html',
+        profile=profile,
+        applications=applications,
+        stages=stages,
+        stage_counts=stage_counts,
+        all_careers=ai_engine.CAREER_PROFILES
+    )
+
+
 @app.route('/careers')
+@login_required
 def careers_page():
     """
     Screen 2: Careers (Slide 3 & 7)
@@ -169,28 +482,14 @@ def careers_page():
     Future Job Security Index, Skill Gaps, Hero Projects, and Salaries.
     """
     profile = get_current_profile()
-    conn = database.get_db()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM career_assessments ORDER BY id DESC LIMIT 1")
-    latest_assessment = cursor.fetchone()
-    conn.close()
-
-    assessment_data = None
-    if latest_assessment:
-        try:
-            assessment_data = json.loads(latest_assessment["top_matches"])
-        except:
-            assessment_data = None
-
-    if not assessment_data:
-        assessment_data = ai_engine.analyze_career_match({
-            "skills": profile.get("skills", ["Python", "SQL", "Data Structures"]),
-            "interests": profile.get("interests", ["Artificial Intelligence", "Machine Learning"]),
-            "marks_percentage": profile.get("marks_percentage", 85.0),
-            "experience_level": profile.get("experience_level", "Intermediate"),
-            "coding_comfort": 8,
-            "math_comfort": 8
-        })
+    assessment_data = ai_engine.analyze_all_jobs_with_packages({
+        "skills": profile.get("skills", ["Python", "SQL", "Data Structures"]),
+        "interests": profile.get("interests", ["Artificial Intelligence", "Machine Learning"]),
+        "marks_percentage": profile.get("marks_percentage", 85.0),
+        "experience_level": profile.get("experience_level", "Intermediate"),
+        "coding_comfort": 8,
+        "math_comfort": 8
+    }, mock_avg=profile.get("mock_avg"))
 
     # Job security index calculation
     sec_info = ai_engine.calculate_job_security_index(
@@ -208,6 +507,7 @@ def careers_page():
     )
 
 @app.route('/roadmap')
+@login_required
 def roadmap_page():
     """
     Screen 3: Roadmap (Slide 3, 6 & 7)
@@ -251,6 +551,7 @@ def roadmap_page():
     )
 
 @app.route('/progress')
+@login_required
 def progress_page():
     """
     Screen 4: Progress (Slide 7 & 8)
@@ -285,6 +586,7 @@ def progress_page():
     )
 
 @app.route('/assistant')
+@login_required
 def assistant_page():
     """
     Screen 5: Assistant (Slide 7, 8 & 9)
@@ -301,6 +603,7 @@ def assistant_page():
     return render_template('assistant.html', profile=profile, messages=messages)
 
 @app.route('/profile')
+@login_required
 def profile_page():
     """
     Module 1: Student Profile & Input Form (Slide 5: Step 1)
@@ -324,6 +627,7 @@ def profile_page():
     )
 
 @app.route('/resources')
+@login_required
 def resources_page():
     """
     Free Curated Resource Vault (Beginner, Intermediate, Pro tiers).
@@ -343,6 +647,7 @@ def resources_page():
     )
 
 @app.route('/report')
+@login_required
 def report_page():
     """Clean, printable Academic & Career Diagnostic Report."""
     profile = get_current_profile()
@@ -362,32 +667,319 @@ def report_page():
     return render_template('report.html', profile=profile, subjects=subjects, weeks=weeks)
 
 @app.route('/viva-guide')
+@login_required
 def viva_guide_page():
-    """Interactive College Project Defense & Technical Interview Q&A Guide."""
+    """Interactive College Project Defense & Role-Wise Technical Interview Q&A Guide."""
+    from career_data import ROLE_INTERVIEW_QUESTIONS, HR_BEHAVIORAL_QUESTIONS
     profile = get_current_profile()
-    return render_template('viva_guide.html', profile=profile)
+    role_obj = ai_engine.get_role_package_by_title(profile.get("target_career", ""))
+    default_role_id = role_obj.get("id", "ai_ml_engineer")
+    return render_template(
+        'viva_guide.html',
+        profile=profile,
+        career_profiles=ai_engine.CAREER_PROFILES,
+        role_interviews=ROLE_INTERVIEW_QUESTIONS,
+        hr_questions=HR_BEHAVIORAL_QUESTIONS,
+        default_role_id=default_role_id
+    )
 
 @app.route('/download-viva-pdf')
+@login_required
 def download_viva_pdf():
-    """Serves the generated PROJECT_VIVA_AND_INTERVIEW_GUIDE.pdf file."""
+    """Serves the generated PROJECT_VIVA_AND_INTERVIEW_GUIDE.pdf file if present, else opens printable Viva Guide."""
     pdf_path = os.path.join(os.path.dirname(__file__), 'PROJECT_VIVA_AND_INTERVIEW_GUIDE.pdf')
     if not os.path.exists(pdf_path):
-        import generate_viva_interview_pdf
-        generate_viva_interview_pdf.generate_full_guide(pdf_path)
+        try:
+            import generate_viva_interview_pdf
+            generate_viva_interview_pdf.generate_full_guide(pdf_path)
+        except Exception:
+            return redirect(url_for('viva_guide_page'))
     return send_file(pdf_path, as_attachment=True, download_name="PROJECT_VIVA_AND_INTERVIEW_GUIDE.pdf")
 
 @app.route('/presentation')
+@login_required
 def presentation_page():
     """Redirects cleanly to dashboard."""
     return redirect(url_for('dashboard'))
 
 # ==================== API ENDPOINTS ====================
 
+@app.route('/api/job-assessment/run', methods=['POST'])
+@login_required
+def api_run_job_assessment():
+    """
+    Runs full All-Job Assessment across all 10 tech roles, computes personalized
+    starting package estimates, updates student profile & roadmap, and returns results.
+    """
+    data = request.get_json() or {}
+    profile = get_current_profile()
+    user_id = session.get("user_id", 1)
+
+    skills = data.get("skills", profile.get("skills", []))
+    if isinstance(skills, str):
+        skills = [s.strip() for s in skills.split(",") if s.strip()]
+    interests = data.get("interests", profile.get("interests", []))
+    if isinstance(interests, str):
+        interests = [i.strip() for i in interests.split(",") if i.strip()]
+
+    try:
+        marks = float(data.get("marks_percentage", profile.get("marks_percentage", 85.0)))
+    except (ValueError, TypeError):
+        marks = 85.0
+    try:
+        gpa = float(data.get("gpa", profile.get("gpa", 8.5)))
+    except (ValueError, TypeError):
+        gpa = 8.5
+    try:
+        coding_comfort = int(data.get("coding_comfort", 8))
+    except (ValueError, TypeError):
+        coding_comfort = 8
+    try:
+        math_comfort = int(data.get("math_comfort", 8))
+    except (ValueError, TypeError):
+        math_comfort = 8
+    try:
+        project_count = int(data.get("project_count", 3))
+    except (ValueError, TypeError):
+        project_count = 3
+
+    exp_level = data.get("experience_level", profile.get("experience_level", "Intermediate"))
+    if exp_level not in ("Beginner", "Intermediate", "Pro"):
+        exp_level = "Intermediate"
+
+    results = ai_engine.analyze_all_jobs_with_packages({
+        "skills": skills,
+        "interests": interests,
+        "marks_percentage": marks,
+        "experience_level": exp_level,
+        "coding_comfort": coding_comfort,
+        "math_comfort": math_comfort,
+        "project_count": project_count
+    }, mock_avg=profile.get("mock_avg"))
+
+    sec_info = ai_engine.calculate_job_security_index(
+        skills,
+        experience_level=exp_level,
+        project_count=project_count,
+        marks=marks
+    )
+
+    conn = database.get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        INSERT INTO career_assessments (timestamp, skills_data, interests_data, top_matches, analysis_summary)
+        VALUES (?, ?, ?, ?, ?)
+    """, (
+        datetime.now().strftime("%Y-%m-%d %H:%M"),
+        json.dumps(skills),
+        json.dumps(interests),
+        json.dumps(results),
+        f"Job Assessment: Top role {results[0]['profile']['title']} ({results[0]['match_percentage']}%)"
+    ))
+
+    if results:
+        top_match = results[0]
+        cursor.execute("""
+            UPDATE student_profile
+            SET career_match_pct = ?, skill_gaps_count = ?, target_career = ?,
+                job_security_score = ?, marks_percentage = ?, gpa = ?,
+                skills_json = ?, interests_json = ?, experience_level = ?
+            WHERE id = ?
+        """, (
+            top_match["match_percentage"],
+            top_match["skill_gaps_count"],
+            top_match["profile"]["title"],
+            sec_info["job_security_score"],
+            marks,
+            gpa,
+            json.dumps(skills),
+            json.dumps(interests),
+            exp_level,
+            profile["id"]
+        ))
+        cursor.execute("UPDATE users SET onboarding_completed = 1 WHERE id = ?", (user_id,))
+
+    conn.commit()
+    conn.close()
+
+    if results:
+        database.update_weekly_roadmap_for_career(results[0]["profile"]["title"])
+
+    return jsonify({
+        "success": True,
+        "results": results,
+        "job_security": sec_info
+    })
+
+
+@app.route('/api/mock-test/start', methods=['POST'])
+@login_required
+def api_mock_test_start():
+    """Generates a timed mock test question set for the selected role & difficulty."""
+    data = request.get_json() or {}
+    role_id = data.get("role_id", "all")
+    difficulty = data.get("difficulty", "Mixed")
+    try:
+        count = int(data.get("count", 10))
+    except (ValueError, TypeError):
+        count = 10
+
+    questions = ai_engine.get_mock_test_questions(role_id=role_id, difficulty=difficulty, count=count)
+    role_title = "All-Role Placement Readiness & Core CS"
+    if role_id != "all":
+        role_obj = ai_engine.CAREER_MAP.get(role_id)
+        if role_obj:
+            role_title = role_obj["title"]
+
+    return jsonify({
+        "success": True,
+        "role_id": role_id,
+        "role_title": role_title,
+        "difficulty": difficulty,
+        "questions": questions
+    })
+
+
+@app.route('/api/mock-test/submit', methods=['POST'])
+@login_required
+def api_mock_test_submit():
+    """Grades a completed mock test, persists results in SQLite, and returns full explanations."""
+    data = request.get_json() or {}
+    role_id = data.get("role_id", "all")
+    role_title = data.get("role_title", "All-Role Placement Readiness & Core CS")
+    difficulty = data.get("difficulty", "Mixed")
+    question_ids = data.get("question_ids", [])
+    answers = data.get("answers", {})
+    try:
+        time_taken = int(data.get("time_taken_seconds", 0))
+    except (ValueError, TypeError):
+        time_taken = 0
+
+    evaluation = ai_engine.evaluate_mock_test(question_ids, answers)
+    user_id = session.get("user_id", 1)
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    conn = database.get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        INSERT INTO mock_test_attempts (
+            user_id, role_id, role_title, difficulty, total_questions, correct_count,
+            score_pct, grade, time_taken_seconds, weak_topics_json, details_json, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        user_id,
+        role_id,
+        role_title,
+        difficulty,
+        evaluation["total_questions"],
+        evaluation["correct_count"],
+        evaluation["score_pct"],
+        evaluation["grade"],
+        time_taken,
+        json.dumps(evaluation["weak_topics"]),
+        json.dumps(evaluation["details"]),
+        now_str
+    ))
+    attempt_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+
+    evaluation["attempt_id"] = attempt_id
+    evaluation["created_at"] = now_str
+    return jsonify({"success": True, "evaluation": evaluation})
+
+
+@app.route('/api/mock-test/attempt/<int:attempt_id>')
+@login_required
+def api_mock_test_attempt_detail(attempt_id):
+    """Retrieves stored details of a past mock test attempt."""
+    user_id = session.get("user_id", 1)
+    conn = database.get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM mock_test_attempts WHERE id = ? AND user_id = ?", (attempt_id, user_id))
+    row = cursor.fetchone()
+    conn.close()
+    if not row:
+        return jsonify({"success": False, "error": "Attempt not found"}), 404
+    d = dict(row)
+    try:
+        d["weak_topics"] = json.loads(d.get("weak_topics_json") or "[]")
+        d["details"] = json.loads(d.get("details_json") or "[]")
+    except Exception:
+        d["weak_topics"] = []
+        d["details"] = []
+    return jsonify({"success": True, "attempt": d})
+
+
+@app.route('/api/placements', methods=['POST'])
+@login_required
+def api_add_placement():
+    """Adds a company application to the student's placement pipeline."""
+    data = request.get_json() or {}
+    company = (data.get("company_name") or "").strip()
+    role = (data.get("role_title") or "").strip()
+    package_lpa = (data.get("package_lpa") or "12.0 LPA").strip()
+    stage = (data.get("stage") or "Applied").strip()
+    deadline = (data.get("deadline") or datetime.now().strftime("%Y-%m-%d")).strip()
+    notes = (data.get("notes") or "").strip()
+
+    if not company or not role:
+        return jsonify({"success": False, "error": "Company and role are required"}), 400
+
+    user_id = session.get("user_id", 1)
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    conn = database.get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        INSERT INTO placement_applications (user_id, company_name, role_title, package_lpa, stage, deadline, notes, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (user_id, company, role, package_lpa, stage, deadline, notes, now_str))
+    new_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+
+    return jsonify({"success": True, "id": new_id})
+
+
+@app.route('/api/placements/<int:app_id>/stage', methods=['POST'])
+@login_required
+def api_update_placement_stage(app_id):
+    """Updates interview/offer stage for a tracked company application."""
+    data = request.get_json() or {}
+    stage = (data.get("stage") or "").strip()
+    if not stage:
+        return jsonify({"success": False, "error": "Stage required"}), 400
+
+    user_id = session.get("user_id", 1)
+    conn = database.get_db()
+    cursor = conn.cursor()
+    cursor.execute("UPDATE placement_applications SET stage = ? WHERE id = ? AND user_id = ?", (stage, app_id, user_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"success": True, "stage": stage})
+
+
+@app.route('/api/placements/<int:app_id>/delete', methods=['POST'])
+@login_required
+def api_delete_placement(app_id):
+    """Deletes a company application from placement tracker."""
+    user_id = session.get("user_id", 1)
+    conn = database.get_db()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM placement_applications WHERE id = ? AND user_id = ?", (app_id, user_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"success": True})
+
+
 @app.route('/api/career/assess', methods=['POST'])
+@login_required
 def api_career_assess():
     """Processes profile data through ML scoring engine across all 10 tracks."""
     data = request.get_json() or {}
-    results = ai_engine.analyze_career_match(data)
+    profile = get_current_profile()
+    results = ai_engine.analyze_all_jobs_with_packages(data, mock_avg=profile.get("mock_avg"))
 
     conn = database.get_db()
     cursor = conn.cursor()
@@ -407,18 +999,19 @@ def api_career_assess():
         cursor.execute("""
             UPDATE student_profile 
             SET career_match_pct = ?, skill_gaps_count = ?, target_career = ?
-            WHERE id = 1
-        """, (top_match["match_percentage"], top_match["skill_gaps_count"], top_match["profile"]["title"]))
-        
-        # Dynamically rebuild roadmap for this career
-        database.update_weekly_roadmap_for_career(top_match["profile"]["title"])
+            WHERE id = ?
+        """, (top_match["match_percentage"], top_match["skill_gaps_count"], top_match["profile"]["title"], profile["id"]))
 
     conn.commit()
     conn.close()
 
+    if results:
+        database.update_weekly_roadmap_for_career(results[0]["profile"]["title"])
+
     return jsonify({"success": True, "results": results})
 
 @app.route('/api/career/select', methods=['POST'])
+@login_required
 def api_select_career():
     """Allows student to select any career from the 10 tracks as their active target career."""
     data = request.get_json() or {}
@@ -446,8 +1039,8 @@ def api_select_career():
     cursor = conn.cursor()
     cursor.execute("""
         UPDATE student_profile SET target_career = ?, career_match_pct = ?, skill_gaps_count = ?
-        WHERE id = (SELECT id FROM student_profile LIMIT 1)
-    """, (career_title, match_pct, gaps_count))
+        WHERE id = ?
+    """, (career_title, match_pct, gaps_count, profile["id"]))
     conn.commit()
     conn.close()
 
@@ -462,6 +1055,7 @@ def api_select_career():
     })
 
 @app.route('/api/curriculum/<career_id>')
+@login_required
 def api_get_career_curriculum(career_id):
     """
     Returns the complete 8-week syllabus from Basic to Advanced,
@@ -494,9 +1088,11 @@ def api_get_career_curriculum(career_id):
     })
 
 @app.route('/api/job_security/assess', methods=['POST'])
+@login_required
 def api_assess_job_security():
     """Evaluates student's technical skill resilience against AI automation."""
     data = request.get_json() or {}
+    profile = get_current_profile()
     skills = data.get('skills', [])
     exp_level = data.get('experience_level', 'Intermediate')
     projects = int(data.get('project_count', 3))
@@ -506,15 +1102,17 @@ def api_assess_job_security():
 
     conn = database.get_db()
     cursor = conn.cursor()
-    cursor.execute("UPDATE student_profile SET job_security_score = ? WHERE id = (SELECT id FROM student_profile LIMIT 1)", (sec_info["job_security_score"],))
+    cursor.execute("UPDATE student_profile SET job_security_score = ? WHERE id = ?", (sec_info["job_security_score"], profile["id"]))
     conn.commit()
     conn.close()
 
     return jsonify({"success": True, "assessment": sec_info})
 
 @app.route('/api/roadmap/<int:week_id>/toggle', methods=['POST'])
+@login_required
 def api_toggle_roadmap_week(week_id):
     """Toggles completion of a week in the study roadmap."""
+    profile = get_current_profile()
     conn = database.get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT completed FROM weekly_roadmap WHERE id = ?", (week_id,))
@@ -527,7 +1125,7 @@ def api_toggle_roadmap_week(week_id):
     cursor.execute("UPDATE weekly_roadmap SET completed = ? WHERE id = ?", (new_status, week_id))
 
     if new_status == 1:
-        cursor.execute("UPDATE student_profile SET skill_gaps_count = MAX(skill_gaps_count - 1, 0) WHERE id = 1")
+        cursor.execute("UPDATE student_profile SET skill_gaps_count = MAX(skill_gaps_count - 1, 0) WHERE id = ?", (profile["id"],))
 
     conn.commit()
     conn.close()
@@ -535,6 +1133,7 @@ def api_toggle_roadmap_week(week_id):
     return jsonify({"success": True, "completed": new_status})
 
 @app.route('/api/tasks', methods=['POST'])
+@login_required
 def api_add_task():
     """Adds a study task."""
     data = request.get_json() or {}
@@ -560,6 +1159,7 @@ def api_add_task():
     return jsonify({"success": True, "task_id": new_id})
 
 @app.route('/api/tasks/<int:task_id>/toggle', methods=['POST'])
+@login_required
 def api_toggle_task(task_id):
     """Toggles task completed status."""
     conn = database.get_db()
@@ -580,6 +1180,7 @@ def api_toggle_task(task_id):
     return jsonify({"success": True, "completed": new_status})
 
 @app.route('/api/tasks/<int:task_id>/delete', methods=['POST'])
+@login_required
 def api_delete_task(task_id):
     """Deletes task."""
     conn = database.get_db()
@@ -590,6 +1191,7 @@ def api_delete_task(task_id):
     return jsonify({"success": True})
 
 @app.route('/api/study/log', methods=['POST'])
+@login_required
 def api_log_study():
     """Logs study session."""
     data = request.get_json() or {}
@@ -620,6 +1222,7 @@ def api_log_study():
     return jsonify({"success": True, "logged_minutes": duration})
 
 @app.route('/api/subjects/<int:subj_id>/progress', methods=['POST'])
+@login_required
 def api_update_subject_progress(subj_id):
     """Updates syllabus progress %."""
     data = request.get_json() or {}
@@ -635,6 +1238,7 @@ def api_update_subject_progress(subj_id):
     return jsonify({"success": True, "progress_pct": progress})
 
 @app.route('/api/chat', methods=['POST'])
+@login_required
 def api_chat():
     """AI Study & Career Assistant chat endpoint."""
     data = request.get_json() or {}
@@ -654,8 +1258,42 @@ def api_chat():
     """, ("user", user_msg, mode, now_str))
 
     prof = get_current_profile()
+    user_id = session.get("user_id", 1)
+
+    # Gather full live system context across all modules for Aura AI
+    cursor.execute("SELECT week_number, week_title, completed FROM weekly_roadmap ORDER BY week_number ASC")
+    roadmap_rows = [dict(r) for r in cursor.fetchall()]
+
+    cursor.execute("SELECT title, subject, priority, due_date FROM tasks WHERE completed = 0 ORDER BY due_date ASC LIMIT 6")
+    pending_tasks = [dict(r) for r in cursor.fetchall()]
+
+    cursor.execute("SELECT name, progress_pct FROM subjects ORDER BY progress_pct ASC LIMIT 5")
+    subjects = [dict(r) for r in cursor.fetchall()]
+
+    cursor.execute("SELECT company_name, role_title, package_lpa, stage FROM placement_applications WHERE user_id = ? ORDER BY id DESC LIMIT 6", (user_id,))
+    placements = [dict(r) for r in cursor.fetchall()]
+
+    cursor.execute("SELECT role_title, score_pct, grade, weak_topics_json FROM mock_test_attempts WHERE user_id = ? ORDER BY id DESC LIMIT 3", (user_id,))
+    recent_mocks = []
+    for m in cursor.fetchall():
+        md = dict(m)
+        try:
+            md["weak_topics"] = json.loads(md.get("weak_topics_json") or "[]")
+        except Exception:
+            md["weak_topics"] = []
+        recent_mocks.append(md)
+
+    system_context = {
+        "profile": prof,
+        "roadmap": roadmap_rows,
+        "pending_tasks": pending_tasks,
+        "subjects": subjects,
+        "placements": placements,
+        "recent_mocks": recent_mocks
+    }
+
     level = data.get('level') or prof.get('experience_level', 'Intermediate')
-    ai_reply = ai_engine.generate_ai_chat_response(user_msg, mode=mode, level=level)
+    ai_reply = ai_engine.generate_ai_chat_response(user_msg, mode=mode, level=level, system_context=system_context)
 
     cursor.execute("""
         INSERT INTO chat_history (sender, message, mode, timestamp)
@@ -668,6 +1306,7 @@ def api_chat():
     return jsonify({"success": True, "reply": ai_reply, "timestamp": now_str})
 
 @app.route('/api/chat/clear', methods=['POST'])
+@login_required
 def api_clear_chat():
     """Resets chat history."""
     conn = database.get_db()
@@ -687,6 +1326,7 @@ def api_clear_chat():
     return jsonify({"success": True})
 
 @app.route('/api/resume/analyze', methods=['POST'])
+@login_required
 def api_analyze_resume():
     """Evaluates student resume text."""
     data = request.get_json() or {}
@@ -698,6 +1338,7 @@ def api_analyze_resume():
     return jsonify({"success": True, "analysis": analysis})
 
 @app.route('/api/profile', methods=['POST'])
+@login_required
 def api_update_profile():
     """
     Updates student profile safely and dynamically, re-runs ML matching,
@@ -827,7 +1468,9 @@ def api_update_profile():
             params.append(val)
 
     if updates:
-        sql = f"UPDATE student_profile SET {', '.join(updates)} WHERE id = (SELECT id FROM student_profile LIMIT 1)"
+        curr_prof = get_current_profile()
+        params.append(curr_prof["id"])
+        sql = f"UPDATE student_profile SET {', '.join(updates)} WHERE id = ?"
         cursor.execute(sql, params)
 
     # Save to career assessments table
@@ -859,10 +1502,12 @@ def api_update_profile():
     })
 
 @app.route('/api/profile/switch_preset', methods=['POST'])
+@login_required
 def api_switch_preset():
     """Switches active student profile to Beginner, Intermediate, or Pro preset."""
     data = request.get_json() or {}
     preset_key = data.get('preset_key', 'intermediate').lower()
+    curr_prof = get_current_profile()
 
     conn = database.get_db()
     cursor = conn.cursor()
@@ -878,11 +1523,12 @@ def api_switch_preset():
             full_name = ?, experience_level = ?, university = ?, major = ?, current_semester = ?,
             gpa = ?, marks_percentage = ?, target_career = ?, career_match_pct = ?, skill_gaps_count = ?,
             bio = ?, skills_json = ?, skill_levels_json = ?, weekly_goal_hours = ?
-        WHERE id = (SELECT id FROM student_profile LIMIT 1)
+        WHERE id = ?
     """, (
         preset["full_name"], preset["experience_level"], preset["university"], preset["major"], preset["current_semester"],
         preset["gpa"], preset["marks_percentage"], preset["target_career"], preset["career_match_pct"], preset["skill_gaps_count"],
-        preset["bio"], preset["skills_json"], preset["skill_levels_json"], preset["weekly_goal_hours"]
+        preset["bio"], preset["skills_json"], preset["skill_levels_json"], preset["weekly_goal_hours"],
+        curr_prof["id"]
     ))
     conn.commit()
     conn.close()
@@ -901,9 +1547,11 @@ def api_switch_preset():
     })
 
 @app.route('/api/diagnostic', methods=['POST'])
+@login_required
 def api_run_diagnostic():
     """Evaluates 4 quick onboarding questions and determines student level."""
     data = request.get_json() or {}
+    curr_prof = get_current_profile()
     coding_exp = data.get('coding_exp', 'beginner').lower()
     project_count = int(data.get('project_count', 0))
     dsa_comfort = int(data.get('dsa_comfort', 3))
@@ -920,7 +1568,7 @@ def api_run_diagnostic():
 
     conn = database.get_db()
     cursor = conn.cursor()
-    cursor.execute("UPDATE student_profile SET experience_level = ? WHERE id = 1", (calculated_level,))
+    cursor.execute("UPDATE student_profile SET experience_level = ? WHERE id = ?", (calculated_level, curr_prof["id"]))
     conn.commit()
     conn.close()
 
@@ -962,4 +1610,5 @@ if __name__ == '__main__':
     print("  [*] KEEP THIS TERMINAL OPEN while presenting!")
     print("  [*] Press Ctrl+C in this terminal to stop the server.")
     print("=" * 72)
-    app.run(debug=False, host='0.0.0.0', port=5000)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(debug=False, host='0.0.0.0', port=port)

@@ -1,0 +1,601 @@
+{% extends "base.html" %}
+
+{% block title %}All Job Assessment & Role Packages - EduPulse AI{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Header Banner -->
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0c2621] via-[#0f342d] to-[#081e1a] border border-[#1b4d42] p-6 lg:p-8 shadow-2xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <div class="flex items-center space-x-2 text-xs font-bold text-gold-400 uppercase tracking-widest mb-1.5">
+                    <span class="w-2 h-2 rounded-full bg-gold-400 animate-pulse"></span>
+                    <span>Post-Login Step 2 • Comprehensive Career & CTC Intelligence</span>
+                </div>
+                <h1 class="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
+                    All-Role Job Assessment & <span class="text-gold-400">Role Packages</span>
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-3xl">
+                    Evaluate your skills, marks, and projects across all 10 tech roles, inspect verified <strong>Fresher, Mid & Senior CTC packages</strong>, and see your personalized placement readiness.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button type="button" onclick="toggleEvaluator()" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-slate-950 text-xs font-extrabold shadow-lg transition flex items-center space-x-2">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span id="evalToggleText">Update Assessment Inputs</span>
+                </button>
+                <a href="{{ url_for('mock_test_page') }}" class="px-4 py-2.5 rounded-xl bg-forest-600 hover:bg-forest-500 text-white text-xs font-bold shadow-lg transition flex items-center space-x-2">
+                    <i class="fa-solid fa-stopwatch"></i>
+                    <span>Take Mock Test</span>
+                </a>
+                <a href="{{ url_for('dashboard') }}" class="px-4 py-2.5 rounded-xl bg-[#0f2e28] hover:bg-[#16433b] text-slate-200 border border-[#1f5449] text-xs font-bold transition flex items-center space-x-2">
+                    <i class="fa-solid fa-gauge-high text-forest-400"></i>
+                    <span>Dashboard</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary KPI Cards -->
+    {% set top = assessments[0] %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpiStrip">
+        <div class="bg-[#0c2621] border border-[#1a493f] p-4 rounded-2xl">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Top Matched Role</span>
+            <div class="mt-1.5 flex items-baseline space-x-2">
+                <span class="text-2xl font-black text-gold-400" id="kpiTopMatch">{{ top.match_percentage }}%</span>
+                <span class="text-[11px] font-semibold text-forest-400">Best Fit</span>
+            </div>
+            <p class="text-xs font-semibold text-white truncate mt-1" id="kpiTopRole">{{ top.profile.title }}</p>
+        </div>
+
+        <div class="bg-[#0c2621] border border-[#1a493f] p-4 rounded-2xl">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Your Estimated Starting CTC</span>
+            <div class="mt-1.5">
+                <span class="text-xl font-black text-forest-400 pkg-inr" id="kpiEstInr">{{ top.personal_estimate.estimated_inr_str }}</span>
+                <span class="text-xl font-black text-forest-400 pkg-usd hidden" id="kpiEstUsd">{{ top.personal_estimate.estimated_usd_str }}</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Based on skills, {{ profile.marks_percentage }}% marks & tier</p>
+        </div>
+
+        <div class="bg-[#0c2621] border border-[#1a493f] p-4 rounded-2xl">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Placement Readiness</span>
+            <div class="mt-1.5 flex items-baseline space-x-2">
+                <span class="text-2xl font-black text-white" id="kpiReadiness">{{ top.personal_estimate.readiness_pct }}%</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-forest-500/20 text-forest-300 border border-forest-500/30" id="kpiVerdict">{{ top.personal_estimate.readiness_verdict }}</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Job Security: <strong class="text-gold-300">{{ job_security.job_security_score }}/100</strong></p>
+        </div>
+
+        <div class="bg-[#0c2621] border border-[#1a493f] p-4 rounded-2xl">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Mock Test Score Avg</span>
+            <div class="mt-1.5 flex items-baseline space-x-2">
+                <span class="text-2xl font-black text-emerald-400">
+                    {% if profile.mock_avg is not none %}{{ profile.mock_avg }}%{% else %}--{% endif %}
+                </span>
+                <span class="text-[11px] text-slate-400">{{ profile.mock_tests_taken }} tests taken</span>
+            </div>
+            <a href="{{ url_for('mock_test_page') }}" class="inline-block text-[11px] font-bold text-gold-400 hover:underline mt-1">
+                Launch Role Mock Test &rarr;
+            </a>
+        </div>
+    </div>
+
+    <!-- Interactive Job Assessment Evaluator Form -->
+    <div id="evaluatorCard" class="bg-[#0c2621] border border-[#1b4d42] rounded-3xl p-6 lg:p-8 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+            <div>
+                <h2 class="text-lg font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-brain text-gold-400"></i>
+                    <span>Interactive Job Assessment Evaluator</span>
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Select your skills, interests, and metrics to evaluate readiness and expected packages across all 10 roles.</p>
+            </div>
+            <span class="text-[11px] px-3 py-1 rounded-full bg-forest-500/15 text-forest-300 border border-forest-500/30 font-bold self-start">
+                ML Cosine & Readiness Engine
+            </span>
+        </div>
+
+        <form id="jobAssessmentForm" class="space-y-5">
+            <!-- 1. Skills -->
+            <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <label class="text-xs font-bold text-slate-200 uppercase tracking-wide">1. Technical Skills & Stack</label>
+                    <div class="flex items-center space-x-2">
+                        <input type="text" id="customSkillInput" placeholder="Add custom skill (e.g. FastAPI)" class="bg-[#061714] border border-[#1d5246] rounded-lg px-2.5 py-1 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-forest-500">
+                        <button type="button" onclick="addCustomSkill()" class="px-2.5 py-1 rounded-lg bg-forest-600 hover:bg-forest-500 text-white text-xs font-bold">+ Add</button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2" id="skillsContainer">
+                    {% set skill_options = ["Python", "JavaScript", "TypeScript", "SQL", "C++", "Rust", "Java", "Machine Learning", "PyTorch", "TensorFlow", "Docker", "Kubernetes", "Linux", "Data Structures", "Algorithms", "AWS / Cloud", "Cybersecurity", "React", "Node.js", "System Design", "Git", "Problem Solving", "Flutter", "Apache Spark"] %}
+                    {% for s in skill_options %}
+                    <label class="cursor-pointer">
+                        <input type="checkbox" name="skills" value="{{ s }}" class="hidden peer" {% if s in profile.skills %}checked{% endif %}>
+                        <span class="inline-block px-3 py-1.5 rounded-xl text-xs font-medium border border-[#1b4e44] bg-[#081e1a] text-slate-300 peer-checked:bg-forest-600 peer-checked:border-forest-400 peer-checked:text-white transition">
+                            {{ s }}
+                        </span>
+                    </label>
+                    {% endfor %}
+                    {% for s in profile.skills %}
+                        {% if s not in skill_options %}
+                        <label class="cursor-pointer">
+                            <input type="checkbox" name="skills" value="{{ s }}" class="hidden peer" checked>
+                            <span class="inline-block px-3 py-1.5 rounded-xl text-xs font-medium border border-[#1b4e44] bg-[#081e1a] text-slate-300 peer-checked:bg-forest-600 peer-checked:border-forest-400 peer-checked:text-white transition">
+                                {{ s }}
+                            </span>
+                        </label>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 2. Interests -->
+            <div>
+                <label class="block text-xs font-bold text-slate-200 uppercase tracking-wide mb-2">2. Target Industry Domains</label>
+                <div class="flex flex-wrap gap-2">
+                    {% set interest_options = ["Artificial Intelligence", "Machine Learning", "Web Development", "Cloud Computing", "Cybersecurity", "Low-Level Systems", "Data Engineering", "FinTech & Quantitative", "Mobile Development", "Game Development", "Product Management"] %}
+                    {% for i in interest_options %}
+                    <label class="cursor-pointer">
+                        <input type="checkbox" name="interests" value="{{ i }}" class="hidden peer" {% if i in profile.interests %}checked{% endif %}>
+                        <span class="inline-block px-3 py-1.5 rounded-xl text-xs font-medium border border-[#1b4e44] bg-[#081e1a] text-slate-300 peer-checked:bg-gold-500 peer-checked:border-gold-400 peer-checked:text-slate-950 peer-checked:font-bold transition">
+                            {{ i }}
+                        </span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 3. Academics, Projects & Comfort Sliders -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 bg-[#081e1a] p-4 rounded-2xl border border-[#18463c]">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Marks (%)</label>
+                    <input type="number" step="0.1" min="40" max="100" id="assessMarks" value="{{ profile.marks_percentage }}" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">CGPA (out of 10)</label>
+                    <input type="number" step="0.01" min="4" max="10" id="assessGpa" value="{{ profile.gpa }}" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Experience Tier</label>
+                    <select id="assessExp" class="w-full bg-[#061714] border border-[#1d5246] rounded-xl px-3 py-2 text-xs text-white">
+                        <option value="Beginner" {% if profile.experience_level == 'Beginner' %}selected{% endif %}>Beginner</option>
+                        <option value="Intermediate" {% if profile.experience_level == 'Intermediate' %}selected{% endif %}>Intermediate</option>
+                        <option value="Pro" {% if profile.experience_level == 'Pro' %}selected{% endif %}>Pro / Placement</option>
+                    </select>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-bold text-slate-300 mb-1">
+                        <span>Coding Comfort</span>
+                        <span class="text-forest-400" id="assessCodeVal">8</span>
+                    </div>
+                    <input type="range" min="1" max="10" value="8" id="assessCode" class="w-full accent-forest-500" oninput="document.getElementById('assessCodeVal').textContent = this.value">
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-bold text-slate-300 mb-1">
+                        <span>Projects Built</span>
+                        <span class="text-gold-400" id="assessProjVal">3</span>
+                    </div>
+                    <input type="range" min="0" max="10" value="3" id="assessProj" class="w-full accent-gold-500" oninput="document.getElementById('assessProjVal').textContent = this.value">
+                </div>
+            </div>
+
+            <div class="flex justify-end">
+                <button type="submit" id="runAssessBtn" class="px-6 py-3 rounded-xl bg-gradient-to-r from-gold-500 to-amber-500 hover:from-gold-400 hover:to-amber-400 text-slate-950 font-extrabold text-xs shadow-lg transition flex items-center space-x-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Evaluate All 10 Jobs & Update Role Packages</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Role Package Benchmark Chart & Controls -->
+    <div class="bg-[#0c2621] border border-[#1a493f] rounded-3xl p-6 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+            <div>
+                <h2 class="text-base font-bold text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-chart-column text-gold-400"></i>
+                    <span>Role-Wise Salary Package Benchmark (Fresher vs Mid vs Senior)</span>
+                </h2>
+                <p class="text-xs text-slate-400">Compensation ceiling in India (INR LPA) across all 10 assessed tech domains</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Currency Switcher -->
+                <div class="inline-flex bg-[#061714] p-1 rounded-xl border border-[#1d5246]">
+                    <button type="button" id="btnInr" onclick="setCurrency('INR')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gold-500 text-slate-950 transition">INR (LPA)</button>
+                    <button type="button" id="btnUsd" onclick="setCurrency('USD')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">USD ($)</button>
+                </div>
+                <button type="button" id="compareBtn" onclick="openCompareModal()" class="hidden px-3.5 py-2 rounded-xl bg-forest-600 hover:bg-forest-500 text-white text-xs font-bold transition">
+                    <i class="fa-solid fa-scale-balanced mr-1"></i> Compare (<span id="compareCount">0</span>)
+                </button>
+            </div>
+        </div>
+        <div class="h-64 relative">
+            <canvas id="packageBenchmarkChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0c2621] p-3.5 rounded-2xl border border-[#1a493f]">
+        <div class="flex items-center space-x-2 flex-1">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 ml-2"></i>
+            <input type="text" id="rolePkgSearch" onkeyup="filterRoleCards()" placeholder="Search role, company (Google, Nvidia, Atlassian), or skill..." class="w-full bg-transparent border-none text-xs text-white placeholder-slate-500 focus:outline-none">
+        </div>
+        <select id="readinessFilter" onchange="filterRoleCards()" class="bg-[#061714] border border-[#1d5246] text-xs text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none">
+            <option value="all">All Readiness Tiers</option>
+            <option value="Placement Ready">Placement Ready</option>
+            <option value="Strong Contender">Strong Contender</option>
+            <option value="Upskill Recommended">Upskill Recommended</option>
+        </select>
+    </div>
+
+    <!-- All 10 Role Packages & Assessment Cards -->
+    <div class="space-y-5" id="rolePackagesGrid">
+        {% for item in assessments %}
+        {% set c = item.profile %}
+        {% set pkg = item.packages %}
+        {% set est = item.personal_estimate %}
+        {% set is_target = (c.title == profile.target_career) %}
+
+        <div class="role-pkg-card bg-[#0c2621] border border-[#1a493f] rounded-3xl p-6 lg:p-7 shadow-xl relative overflow-hidden transition hover:border-[#24695a] {% if is_target %}ring-2 ring-gold-500/70{% endif %}"
+             data-title="{{ c.title }}"
+             data-skills="{{ c.core_skills | join(' ') }} {{ pkg.top_recruiters_india | join(' ') }}"
+             data-verdict="{{ est.readiness_verdict }}">
+
+            {% if is_target %}
+            <div class="absolute top-0 right-0 bg-gold-500 text-slate-950 text-[10px] font-black uppercase tracking-wider px-4 py-1 rounded-bl-2xl">
+                🎯 Active Target Role
+            </div>
+            {% endif %}
+
+            <!-- Top Row: Role Header + Match & Readiness -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+                <div class="flex items-start space-x-4">
+                    <div class="w-12 h-12 rounded-2xl bg-forest-500/15 border border-forest-500/30 text-forest-400 flex items-center justify-center text-xl flex-shrink-0">
+                        <i class="fa-solid fa-{{ c.icon }}"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-black text-gold-400">#{{ loop.index }}</span>
+                            <h3 class="text-lg lg:text-xl font-extrabold text-white">{{ c.title }}</h3>
+                            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#081e1a] text-slate-300 border border-[#18463c]">{{ c.category }}</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1 max-w-3xl">{{ c.description }}</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 flex-shrink-0">
+                    <div class="bg-[#081e1a] px-4 py-2 rounded-2xl border border-[#18463c] text-center">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block">ML Match</span>
+                        <span class="text-xl font-black text-gold-400">{{ item.match_percentage }}%</span>
+                    </div>
+                    <div class="bg-[#081e1a] px-4 py-2 rounded-2xl border border-[#18463c] text-center">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block">Readiness</span>
+                        <span class="text-xl font-black {% if est.badge_tone == 'emerald' %}text-emerald-400{% elif est.badge_tone == 'gold' %}text-gold-400{% else %}text-amber-400{% endif %}">{{ est.readiness_pct }}%</span>
+                    </div>
+                    <div class="bg-[#081e1a] px-4 py-2 rounded-2xl border border-[#18463c] text-center">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block">Job Security</span>
+                        <span class="text-xl font-black text-forest-400">{{ c.job_security_score }}/100</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Role Package Breakdown Strip (4 Tiers + Personal Estimate) -->
+            <div class="bg-[#081e1a] border border-[#1b4d42] rounded-2xl p-4 mb-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-gold-400 flex items-center space-x-1.5">
+                        <i class="fa-solid fa-sack-dollar"></i>
+                        <span>Role Compensation & CTC Packages</span>
+                    </span>
+                    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full {% if est.badge_tone == 'emerald' %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/30{% elif est.badge_tone == 'gold' %}bg-gold-500/15 text-gold-300 border border-gold-500/30{% else %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% endif %}">
+                        Verdict: {{ est.readiness_verdict }}
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                    <div class="p-3 rounded-xl bg-[#0c2621] border border-[#18463c]">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block">Intern Stipend</span>
+                        <span class="text-xs font-extrabold text-teal-300 pkg-inr">{{ pkg.intern_stipend_inr }}</span>
+                        <span class="text-xs font-extrabold text-teal-300 pkg-usd hidden">{{ pkg.intern_stipend_usd }}</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-[#0c2621] border border-[#18463c]">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block">Fresher (0-1 Yr)</span>
+                        <span class="text-xs font-extrabold text-forest-400 pkg-inr">{{ pkg.fresher_inr }}</span>
+                        <span class="text-xs font-extrabold text-forest-400 pkg-usd hidden">{{ pkg.fresher_usd }}</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-[#0c2621] border border-[#18463c]">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block">Mid-Level (2-4 Yrs)</span>
+                        <span class="text-xs font-extrabold text-gold-300 pkg-inr">{{ pkg.mid_inr }}</span>
+                        <span class="text-xs font-extrabold text-gold-300 pkg-usd hidden">{{ pkg.mid_usd }}</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-[#0c2621] border border-[#18463c]">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block">Senior / FAANG (5+ Yrs)</span>
+                        <span class="text-xs font-extrabold text-amber-300 pkg-inr">{{ pkg.senior_inr }}</span>
+                        <span class="text-xs font-extrabold text-amber-300 pkg-usd hidden">{{ pkg.senior_usd }}</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-gradient-to-br from-forest-900/60 to-gold-900/20 border border-gold-500/40 col-span-2 md:col-span-1">
+                        <span class="text-[10px] uppercase font-bold text-gold-300 block">Your Est. Offer</span>
+                        <span class="text-xs font-black text-white pkg-inr">{{ est.estimated_inr_str }}</span>
+                        <span class="text-xs font-black text-white pkg-usd hidden">{{ est.estimated_usd_str }}</span>
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-2.5 border-t border-[#163f37] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
+                    <span class="text-slate-300"><i class="fa-solid fa-gift text-gold-400 mr-1.5"></i><strong>Perks:</strong> {{ pkg.perk_highlights }}</span>
+                    <span class="text-slate-400"><i class="fa-solid fa-building text-forest-400 mr-1.5"></i>{{ pkg.top_recruiters_india | join(', ') }}</span>
+                </div>
+            </div>
+
+            <!-- Skills & Missing Gaps -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4 text-xs">
+                <div class="bg-[#081e1a] p-3 rounded-xl border border-[#18463c]">
+                    <span class="text-[10px] font-bold uppercase text-forest-400 block mb-1.5">Matched Skills ({{ item.matched_skills | length }})</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        {% for s in item.matched_skills %}
+                        <span class="text-[11px] px-2 py-0.5 rounded-lg bg-forest-500/15 text-forest-300 border border-forest-500/25">✓ {{ s }}</span>
+                        {% else %}
+                        <span class="text-[11px] text-slate-400">Starter track — build Week 1 skills</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="bg-[#081e1a] p-3 rounded-xl border border-[#18463c]">
+                    <span class="text-[10px] font-bold uppercase text-amber-400 block mb-1.5">Skill Gaps to Close ({{ item.missing_skills | length }})</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        {% for s in item.missing_skills %}
+                        <span class="text-[11px] px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/20">+ {{ s }}</span>
+                        {% else %}
+                        <span class="text-[11px] text-emerald-400 font-bold">All core skills acquired! 🎉</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card Footer Actions -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#163f37]">
+                <label class="inline-flex items-center space-x-2 text-xs text-slate-300 cursor-pointer select-none">
+                    <input type="checkbox" class="compare-checkbox w-4 h-4 rounded accent-gold-500" value="{{ c.id }}" data-title="{{ c.title }}" onchange="updateCompareSelection()">
+                    <span>Select to Compare Package & Skills</span>
+                </label>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ url_for('mock_test_page') }}?role={{ c.id }}" class="px-3.5 py-2 rounded-xl bg-[#0f2e28] hover:bg-[#16433b] text-emerald-300 border border-emerald-500/30 text-xs font-bold transition flex items-center space-x-1.5">
+                        <i class="fa-solid fa-stopwatch"></i>
+                        <span>Role Mock Test</span>
+                    </a>
+                    <button type="button" onclick="selectTargetCareer('{{ c.title }}')" class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center space-x-1.5 {% if is_target %}bg-forest-600/30 text-forest-300 border border-forest-500/40{% else %}bg-gold-500 hover:bg-gold-400 text-slate-950 shadow{% endif %}">
+                        <i class="fa-solid {% if is_target %}fa-circle-check{% else %}fa-bullseye{% endif %}"></i>
+                        <span>{% if is_target %}Active Target{% else %}Set Target & Build Roadmap{% endif %}</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<!-- Side-by-Side Role Comparison Modal -->
+<div id="compareRolesModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm hidden p-4">
+    <div class="bg-[#0c2621] border border-[#1d5246] w-full max-w-5xl rounded-3xl p-6 lg:p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+        <button type="button" onclick="closeModal('compareRolesModal')" class="absolute top-5 right-5 text-slate-400 hover:text-white">
+            <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+        <h2 class="text-xl font-extrabold text-white mb-1 flex items-center space-x-2">
+            <i class="fa-solid fa-scale-balanced text-gold-400"></i>
+            <span>Side-by-Side Role & Package Comparison</span>
+        </h2>
+        <p class="text-xs text-slate-400 mb-5">Comparing your selected career tracks across compensation, readiness, and AI resilience.</p>
+        <div id="compareTableContainer" class="overflow-x-auto"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const ALL_ASSESSMENTS = {{ assessments | tojson | safe }};
+    const PKG_CHART_DATA = {{ pkg_chart | safe }};
+    let currentCurrency = 'INR';
+
+    function toggleEvaluator() {
+        const card = document.getElementById('evaluatorCard');
+        const txt = document.getElementById('evalToggleText');
+        card.classList.toggle('hidden');
+        txt.textContent = card.classList.contains('hidden') ? 'Open Assessment Inputs' : 'Hide Assessment Inputs';
+    }
+
+    function addCustomSkill() {
+        const inp = document.getElementById('customSkillInput');
+        const val = inp.value.trim();
+        if (!val) return;
+        const container = document.getElementById('skillsContainer');
+        const label = document.createElement('label');
+        label.className = 'cursor-pointer';
+        label.innerHTML = `
+            <input type="checkbox" name="skills" value="${val.replace(/"/g, '&quot;')}" class="hidden peer" checked>
+            <span class="inline-block px-3 py-1.5 rounded-xl text-xs font-medium border border-[#1b4e44] bg-[#081e1a] text-slate-300 peer-checked:bg-forest-600 peer-checked:border-forest-400 peer-checked:text-white transition">${val}</span>
+        `;
+        container.appendChild(label);
+        inp.value = '';
+    }
+
+    function setCurrency(curr) {
+        currentCurrency = curr;
+        const inrEls = document.querySelectorAll('.pkg-inr');
+        const usdEls = document.querySelectorAll('.pkg-usd');
+        const btnInr = document.getElementById('btnInr');
+        const btnUsd = document.getElementById('btnUsd');
+
+        if (curr === 'USD') {
+            inrEls.forEach(e => e.classList.add('hidden'));
+            usdEls.forEach(e => e.classList.remove('hidden'));
+            btnUsd.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gold-500 text-slate-950 transition';
+            btnInr.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        } else {
+            usdEls.forEach(e => e.classList.add('hidden'));
+            inrEls.forEach(e => e.classList.remove('hidden'));
+            btnInr.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-gold-500 text-slate-950 transition';
+            btnUsd.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        }
+    }
+
+    function filterRoleCards() {
+        const q = document.getElementById('rolePkgSearch').value.toLowerCase().trim();
+        const verdict = document.getElementById('readinessFilter').value;
+        document.querySelectorAll('.role-pkg-card').forEach(card => {
+            const title = card.getAttribute('data-title').toLowerCase();
+            const skills = card.getAttribute('data-skills').toLowerCase();
+            const cardVerdict = card.getAttribute('data-verdict');
+            const matchesQ = !q || title.includes(q) || skills.includes(q);
+            const matchesV = verdict === 'all' || cardVerdict === verdict;
+            card.style.display = (matchesQ && matchesV) ? 'block' : 'none';
+        });
+    }
+
+    async function selectTargetCareer(careerTitle) {
+        try {
+            const res = await fetch('/api/career/select', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ career_title: careerTitle })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(`Target role updated to ${careerTitle}! Roadmap rebuilt.`, 'success');
+                setTimeout(() => window.location.reload(), 650);
+            }
+        } catch (err) {
+            showToast('Failed to update target role.', 'error');
+        }
+    }
+
+    document.getElementById('jobAssessmentForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('runAssessBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Computing Matches & Packages...</span>';
+
+        const fd = new FormData(this);
+        const payload = {
+            skills: fd.getAll('skills'),
+            interests: fd.getAll('interests'),
+            marks_percentage: document.getElementById('assessMarks').value,
+            gpa: document.getElementById('assessGpa').value,
+            experience_level: document.getElementById('assessExp').value,
+            coding_comfort: document.getElementById('assessCode').value,
+            project_count: document.getElementById('assessProj').value,
+            math_comfort: document.getElementById('assessCode').value
+        };
+
+        try {
+            const res = await fetch('/api/job-assessment/run', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast('All 10 Job Assessments & Role Packages updated!', 'success');
+                setTimeout(() => window.location.reload(), 650);
+            } else {
+                showToast(data.error || 'Error running assessment', 'error');
+                btn.disabled = false;
+            }
+        } catch (err) {
+            showToast('Network error during assessment.', 'error');
+            btn.disabled = false;
+        }
+    });
+
+    function updateCompareSelection() {
+        const checked = Array.from(document.querySelectorAll('.compare-checkbox:checked'));
+        if (checked.length > 3) {
+            checked[checked.length - 1].checked = false;
+            showToast('You can compare up to 3 roles side by side.', 'info');
+            return;
+        }
+        const btn = document.getElementById('compareBtn');
+        document.getElementById('compareCount').textContent = checked.length;
+        if (checked.length >= 2) {
+            btn.classList.remove('hidden');
+        } else {
+            btn.classList.add('hidden');
+        }
+    }
+
+    function openCompareModal() {
+        const ids = Array.from(document.querySelectorAll('.compare-checkbox:checked')).map(c => c.value);
+        const selected = ALL_ASSESSMENTS.filter(a => ids.includes(a.profile.id));
+        if (selected.length < 2) return;
+
+        let html = `<table class="w-full text-left text-xs border-collapse">
+            <thead>
+                <tr class="border-b border-[#1d5246]">
+                    <th class="p-3 text-slate-400 uppercase">Metric</th>
+                    ${selected.map(s => `<th class="p-3 text-white font-extrabold text-sm">${s.profile.title}</th>`).join('')}
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-[#163f37]">
+                <tr><td class="p-3 text-slate-400 font-bold">ML Match %</td>${selected.map(s => `<td class="p-3 font-black text-gold-400 text-base">${s.match_percentage}%</td>`).join('')}</tr>
+                <tr><td class="p-3 text-slate-400 font-bold">Your Est. Package</td>${selected.map(s => `<td class="p-3 font-bold text-white">${s.personal_estimate.estimated_inr_str}</td>`).join('')}</tr>
+                <tr><td class="p-3 text-slate-400 font-bold">Fresher CTC</td>${selected.map(s => `<td class="p-3 text-forest-400 font-bold">${s.packages.fresher_inr}</td>`).join('')}</tr>
+                <tr><td class="p-3 text-slate-400 font-bold">Mid-Level CTC</td>${selected.map(s => `<td class="p-3 text-gold-300 font-bold">${s.packages.mid_inr}</td>`).join('')}</tr>
+                <tr><td class="p-3 text-slate-400 font-bold">Senior / FAANG CTC</td>${selected.map(s => `<td class="p-3 text-amber-300 font-bold">${s.packages.senior_inr}</td>`).join('')}</tr>
+                <tr><td class="p-3 text-slate-400 font-bold">Job Security Index</td>${selected.map(s => `<td class="p-3 font-bold text-emerald-400">${s.profile.job_security_score}/100</td>`).join('')}</tr>
+                <tr><td class="p-3 text-slate-400 font-bold">Readiness Verdict</td>${selected.map(s => `<td class="p-3">${s.personal_estimate.readiness_verdict} (${s.personal_estimate.readiness_pct}%)</td>`).join('')}</tr>
+                <tr><td class="p-3 text-slate-400 font-bold">Missing Skill Gaps</td>${selected.map(s => `<td class="p-3 text-amber-300">${s.missing_skills.slice(0, 5).join(', ') || 'None'}</td>`).join('')}</tr>
+                <tr><td class="p-3 text-slate-400 font-bold">Top Recruiters</td>${selected.map(s => `<td class="p-3 text-slate-300">${s.packages.top_recruiters_india.slice(0, 4).join(', ')}</td>`).join('')}</tr>
+            </tbody>
+        </table>`;
+        document.getElementById('compareTableContainer').innerHTML = html;
+        openModal('compareRolesModal');
+    }
+
+    // Chart.js Package Benchmark
+    const ctxPkg = document.getElementById('packageBenchmarkChart').getContext('2d');
+    new Chart(ctxPkg, {
+        type: 'bar',
+        data: {
+            labels: PKG_CHART_DATA.labels,
+            datasets: [
+                {
+                    label: 'Fresher Ceiling (LPA)',
+                    data: PKG_CHART_DATA.fresher_max,
+                    backgroundColor: '#10b981',
+                    borderRadius: 6
+                },
+                {
+                    label: 'Mid-Level Ceiling (LPA)',
+                    data: PKG_CHART_DATA.mid_max,
+                    backgroundColor: '#f59e0b',
+                    borderRadius: 6
+                },
+                {
+                    label: 'Senior / FAANG (LPA)',
+                    data: PKG_CHART_DATA.senior_max,
+                    backgroundColor: '#34d399',
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+            },
+            scales: {
+                x: {
+                    ticks: { color: '#94a3b8', font: { size: 10 } },
+                    grid: { display: false }
+                },
+                y: {
+                    ticks: {
+                        color: '#94a3b8',
+                        callback: val => val + ' LPA'
+                    },
+                    grid: { color: 'rgba(255,255,255,0.06)' }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}
