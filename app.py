@@ -17,6 +17,10 @@ from functools import wraps
 from werkzeug.security import generate_password_hash, check_password_hash
 import json
 import os
+import re
+import secrets
+import smtplib
+from email.message import EmailMessage
 from datetime import datetime, timedelta
 import database
 import ai_engine
@@ -258,6 +262,140 @@ def register_page():
     session["user_email"] = email
     session["user_name"] = full_name
     return redirect(url_for("job_assessment_page"))
+
+
+def send_otp_email(to_email, otp_code):
+    """Sends a 6-digit login OTP via SMTP when configured; otherwise returns fallback status."""
+    smtp_host = os.environ.get("SMTP_HOST", "").strip()
+    smtp_port = int(os.environ.get("SMTP_PORT", "587") or 587)
+    smtp_user = os.environ.get("SMTP_USER", "").strip()
+    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
+    smtp_from = os.environ.get("SMTP_FROM", smtp_user).strip() or "noreply@edupulse-ai.app"
+
+    if not (smtp_host and smtp_user and smtp_pass):
+        return False, "SMTP not configured"
+
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = f"Your EduPulse AI Login OTP: {otp_code}"
+        msg["From"] = smtp_from
+        msg["To"] = to_email
+        msg.set_content(
+            f"Hello,\n\nYour 6-digit One-Time Password (OTP) to sign in to EduPulse AI Career Study System is:\n\n"
+            f"    {otp_code}\n\n"
+            f"This OTP expires in 10 minutes. Do not share it with anyone.\n\n- EduPulse AI"
+        )
+        msg.add_alternative(
+            f"""
+            <div style="font-family:Arial,sans-serif;background:#061714;color:#f1f5f9;padding:24px;border-radius:16px;max-width:480px;">
+                <h2 style="color:#fbbf24;margin:0 0 8px;">EduPulse AI Career System</h2>
+                <p style="font-size:14px;color:#cbd5e1;">Use this 6-digit OTP to verify your email and sign in:</p>
+                <div style="background:#0c2621;border:1px solid #10b981;padding:16px;border-radius:12px;text-align:center;margin:16px 0;">
+                    <span style="font-size:32px;font-weight:800;letter-spacing:8px;color:#34d399;">{otp_code}</span>
+                </div>
+                <p style="font-size:12px;color:#94a3b8;">Valid for 10 minutes. Ignore if you did not request this code.</p>
+            </div>
+            """,
+            subtype="html"
+        )
+
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
+            server.ehlo()
+            if smtp_port != 465:
+                server.starttls()
+            server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+        return True, "Email sent"
+    except Exception as e:
+        return False, str(e)
+
+
+@app.route('/api/auth/send-otp', methods=['POST'])
+def api_send_login_otp():
+    """Generates and emails a 6-digit OTP for passwordless email login."""
+    data = request.get_json() or {}
+    email = (data.get("email") or "").strip().lower()
+    if not email or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        return jsonify({"success": False, "error": "Please enter a valid email address."}), 400
+
+    otp_code = str(secrets.randbelow(900000) + 100000)
+    now = datetime.now()
+    expires_at = (now + timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M:%S")
+    created_at = now.strftime("%Y-%m-%d %H:%M:%S")
+
+    conn = database.get_db()
+    cursor = conn.cursor()
+    # Invalidate previous unused OTPs for this email
+    cursor.execute("UPDATE email_otps SET used = 1 WHERE LOWER(email) = ? AND used = 0", (email,))
+    cursor.execute("""
+        INSERT INTO email_otps (email, otp_code, expires_at, used, created_at)
+        VALUES (?, ?, ?, 0, ?)
+    """, (email, otp_code, expires_at, created_at))
+    conn.commit()
+    conn.close()
+
+    sent, info = send_otp_email(email, otp_code)
+    resp = {
+        "success": True,
+        "email": email,
+        "smtp_sent": sent,
+        "message": f"6-digit OTP sent to {email}!" if sent else "OTP generated! (Configure SMTP env vars to deliver directly to inbox — instant verification OTP shown below.)"
+    }
+    if not sent:
+        resp["demo_otp"] = otp_code
+    return jsonify(resp)
+
+
+@app.route('/api/auth/verify-otp', methods=['POST'])
+def api_verify_login_otp():
+    """Verifies the 6-digit email OTP, signs in (or auto-registers) the student, and opens Job Assessment."""
+    data = request.get_json() or {}
+    email = (data.get("email") or "").strip().lower()
+    otp_code = (data.get("otp") or "").strip()
+    full_name_opt = (data.get("full_name") or "").strip()
+
+    if not email or not otp_code:
+        return jsonify({"success": False, "error": "Email and 6-digit OTP are required."}), 400
+
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn = database.get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT * FROM email_otps
+        WHERE LOWER(email) = ? AND otp_code = ? AND used = 0 AND expires_at >= ?
+        ORDER BY id DESC LIMIT 1
+    """, (email, otp_code, now_str))
+    otp_row = cursor.fetchone()
+
+    if not otp_row:
+        conn.close()
+        return jsonify({"success": False, "error": "Invalid or expired OTP. Please request a new code."}), 400
+
+    cursor.execute("UPDATE email_otps SET used = 1 WHERE id = ?", (otp_row["id"],))
+    cursor.execute("SELECT * FROM users WHERE LOWER(email) = ?", (email,))
+    user = cursor.fetchone()
+
+    if not user:
+        derived_name = full_name_opt or email.split("@")[0].replace(".", " ").replace("_", " ").title()
+        cursor.execute("""
+            INSERT INTO users (full_name, email, password_hash, role, experience_level, onboarding_completed, created_at)
+            VALUES (?, ?, ?, 'student', 'Intermediate', 0, ?)
+        """, (derived_name, email, generate_password_hash(secrets.token_hex(16)), datetime.now().strftime("%Y-%m-%d %H:%M")))
+        user_id = cursor.lastrowid
+        user_name = derived_name
+        conn.commit()
+        conn.close()
+        database.create_profile_for_user(user_id, user_name, email, "Intermediate")
+    else:
+        user_id = user["id"]
+        user_name = user["full_name"]
+        conn.commit()
+        conn.close()
+
+    session["user_id"] = user_id
+    session["user_email"] = email
+    session["user_name"] = user_name
+    return jsonify({"success": True, "redirect_url": url_for("job_assessment_page")})
 
 
 @app.route('/demo-login/<preset_key>')

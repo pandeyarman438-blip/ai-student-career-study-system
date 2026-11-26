@@ -158,11 +158,14 @@
 
             <!-- Tab Switcher -->
             <div class="flex bg-[#051411] p-1.5 rounded-2xl border border-[#1a493f] mb-6 shadow-inner">
-                <button type="button" id="tabLoginBtn" onclick="switchAuthTab('login')" class="flex-1 py-2.5 rounded-xl text-xs font-extrabold transition {% if active_tab != 'register' %}bg-gradient-to-r from-forest-600 to-emerald-600 text-white shadow-md{% else %}text-slate-400 hover:text-white{% endif %}">
-                    <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Sign In
+                <button type="button" id="tabOtpBtn" onclick="switchAuthTab('otp')" class="flex-1 py-2.5 rounded-xl text-xs font-extrabold transition {% if active_tab != 'register' %}bg-gradient-to-r from-forest-600 to-emerald-600 text-white shadow-md{% else %}text-slate-400 hover:text-white{% endif %}">
+                    <i class="fa-solid fa-envelope-open-text mr-1.5"></i> Email OTP Sign In
+                </button>
+                <button type="button" id="tabLoginBtn" onclick="switchAuthTab('login')" class="flex-1 py-2.5 rounded-xl text-xs font-extrabold transition text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-lock mr-1.5"></i> Password
                 </button>
                 <button type="button" id="tabRegisterBtn" onclick="switchAuthTab('register')" class="flex-1 py-2.5 rounded-xl text-xs font-extrabold transition {% if active_tab == 'register' %}bg-gold-500 text-slate-950 shadow-md{% else %}text-slate-400 hover:text-white{% endif %}">
-                    <i class="fa-solid fa-user-plus mr-1.5"></i> Create Student Account
+                    <i class="fa-solid fa-user-plus mr-1.5"></i> Sign Up
                 </button>
             </div>
 
@@ -180,8 +183,53 @@
                 {% endif %}
             {% endwith %}
 
-            <!-- LOGIN FORM -->
-            <form id="loginForm" method="POST" action="{{ url_for('login_page', next=request.args.get('next', '')) }}" class="space-y-4 {% if active_tab == 'register' %}hidden{% endif %}">
+            <!-- EMAIL OTP SIGN IN FORM (PRIMARY) -->
+            <div id="otpFormWrap" class="space-y-4 {% if active_tab == 'register' %}hidden{% endif %}">
+                <div>
+                    <div class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-forest-500/15 border border-forest-500/30 text-forest-300 text-[10px] font-bold mb-2">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>Passwordless 6-Digit Email OTP</span>
+                    </div>
+                    <h2 class="text-2xl font-black text-white">Sign In with Email OTP</h2>
+                    <p class="text-xs text-slate-400 mt-1">Enter your email address to receive a 6-digit verification code.</p>
+                </div>
+
+                <div id="otpAlertBox" class="hidden px-4 py-3 rounded-xl text-xs font-semibold border"></div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1.5">Your Email Address *</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-envelope absolute left-3.5 top-3.5 text-slate-500 text-xs"></i>
+                        <input type="email" id="otpEmailInput" value="{{ prefill_email or 'arman.pandey@university.edu' }}" placeholder="you@gmail.com" class="w-full bg-[#051411] border border-[#1d5246] rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-forest-400 focus:ring-1 focus:ring-forest-500/40 transition">
+                    </div>
+                </div>
+
+                <div id="otpNameRow">
+                    <label class="block text-xs font-bold text-slate-300 mb-1.5">Full Name <span class="text-slate-500 font-normal">(optional for new users)</span></label>
+                    <input type="text" id="otpNameInput" placeholder="e.g. Arman Pandey" class="w-full bg-[#051411] border border-[#1d5246] rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-forest-400 transition">
+                </div>
+
+                <button type="button" id="sendOtpBtn" onclick="sendEmailOtp()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-forest-600 via-emerald-600 to-forest-500 hover:from-forest-500 hover:to-emerald-500 text-white font-extrabold text-sm shadow-lg shadow-forest-950/60 transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span>Send 6-Digit OTP to Email</span>
+                </button>
+
+                <!-- Step 2: Enter OTP (revealed after sending OTP) -->
+                <div id="otpVerifySection" class="hidden space-y-3.5 pt-3 border-t border-[#18463c]">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold text-gold-400">Enter 6-Digit OTP Code</label>
+                        <button type="button" id="resendOtpBtn" onclick="sendEmailOtp()" class="text-[11px] font-bold text-forest-400 hover:underline">Resend OTP</button>
+                    </div>
+                    <input type="text" id="otpCodeInput" maxlength="6" inputmode="numeric" placeholder="● ● ● ● ● ●" class="w-full bg-[#051411] border-2 border-gold-500/60 rounded-xl px-4 py-3 text-center text-xl font-black tracking-[0.5em] text-gold-300 placeholder-slate-600 focus:outline-none focus:border-gold-400 transition">
+                    <button type="button" id="verifyOtpBtn" onclick="verifyEmailOtp()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-gold-500 to-amber-400 hover:from-gold-400 hover:to-amber-300 text-slate-950 font-extrabold text-sm shadow-lg transition flex items-center justify-center space-x-2">
+                        <span>Verify OTP & Open Job Assessment</span>
+                        <i class="fa-solid fa-circle-check"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PASSWORD LOGIN FORM -->
+            <form id="loginForm" method="POST" action="{{ url_for('login_page', next=request.args.get('next', '')) }}" class="space-y-4 hidden">
                 <div>
                     <h2 class="text-2xl font-black text-white">Welcome Back</h2>
                     <p class="text-xs text-slate-400 mt-1">Sign in to start your All-Role Job Assessment & explore CTC packages.</p>
@@ -297,21 +345,116 @@
 
     <script>
         function switchAuthTab(tab) {
+            const otpWrap = document.getElementById('otpFormWrap');
             const loginForm = document.getElementById('loginForm');
             const registerForm = document.getElementById('registerForm');
+            const tabOtp = document.getElementById('tabOtpBtn');
             const tabLogin = document.getElementById('tabLoginBtn');
             const tabReg = document.getElementById('tabRegisterBtn');
 
+            otpWrap.classList.add('hidden');
+            loginForm.classList.add('hidden');
+            registerForm.classList.add('hidden');
+
+            const inactiveCls = 'flex-1 py-2.5 rounded-xl text-xs font-extrabold transition text-slate-400 hover:text-white';
+            tabOtp.className = inactiveCls;
+            tabLogin.className = inactiveCls;
+            tabReg.className = inactiveCls;
+
             if (tab === 'register') {
-                loginForm.classList.add('hidden');
                 registerForm.classList.remove('hidden');
                 tabReg.className = 'flex-1 py-2.5 rounded-xl text-xs font-extrabold transition bg-gold-500 text-slate-950 shadow-md';
-                tabLogin.className = 'flex-1 py-2.5 rounded-xl text-xs font-extrabold transition text-slate-400 hover:text-white';
-            } else {
-                registerForm.classList.add('hidden');
+            } else if (tab === 'login') {
                 loginForm.classList.remove('hidden');
                 tabLogin.className = 'flex-1 py-2.5 rounded-xl text-xs font-extrabold transition bg-gradient-to-r from-forest-600 to-emerald-600 text-white shadow-md';
-                tabReg.className = 'flex-1 py-2.5 rounded-xl text-xs font-extrabold transition text-slate-400 hover:text-white';
+            } else {
+                otpWrap.classList.remove('hidden');
+                tabOtp.className = 'flex-1 py-2.5 rounded-xl text-xs font-extrabold transition bg-gradient-to-r from-forest-600 to-emerald-600 text-white shadow-md';
+            }
+        }
+
+        function showOtpAlert(msg, type = 'success', demoOtp = null) {
+            const box = document.getElementById('otpAlertBox');
+            box.classList.remove('hidden');
+            if (type === 'error') {
+                box.className = 'px-4 py-3 rounded-xl text-xs font-semibold border bg-rose-950/60 border-rose-500/40 text-rose-200';
+                box.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-400 mr-1.5"></i>${msg}`;
+            } else {
+                box.className = 'px-4 py-3 rounded-xl text-xs font-semibold border bg-emerald-950/60 border-emerald-500/40 text-emerald-200';
+                let extra = demoOtp ? `<div class="mt-2 p-2 rounded-lg bg-[#051411] border border-gold-500/40 flex items-center justify-between"><span class="text-slate-300">Demo Verification OTP:</span><strong class="text-gold-400 text-sm tracking-widest">${demoOtp}</strong></div>` : '';
+                box.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400 mr-1.5"></i>${msg}${extra}`;
+            }
+        }
+
+        async function sendEmailOtp() {
+            const email = document.getElementById('otpEmailInput').value.trim();
+            const btn = document.getElementById('sendOtpBtn');
+            if (!email) {
+                showOtpAlert('Please enter your email address.', 'error');
+                return;
+            }
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Sending OTP...</span>';
+
+            try {
+                const res = await fetch('/api/auth/send-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showOtpAlert(data.message, 'success', data.demo_otp || null);
+                    document.getElementById('otpVerifySection').classList.remove('hidden');
+                    if (data.demo_otp) {
+                        document.getElementById('otpCodeInput').value = data.demo_otp;
+                    } else {
+                        document.getElementById('otpCodeInput').focus();
+                    }
+                    btn.innerHTML = '<i class="fa-solid fa-rotate-right"></i><span>Resend 6-Digit OTP</span>';
+                } else {
+                    showOtpAlert(data.error || 'Could not send OTP.', 'error');
+                    btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Send 6-Digit OTP to Email</span>';
+                }
+            } catch (e) {
+                showOtpAlert('Network error sending OTP.', 'error');
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Send 6-Digit OTP to Email</span>';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function verifyEmailOtp() {
+            const email = document.getElementById('otpEmailInput').value.trim();
+            const otp = document.getElementById('otpCodeInput').value.trim();
+            const fullName = document.getElementById('otpNameInput').value.trim();
+            const btn = document.getElementById('verifyOtpBtn');
+
+            if (!otp || otp.length < 6) {
+                showOtpAlert('Please enter the 6-digit OTP sent to your email.', 'error');
+                return;
+            }
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Verifying...</span>';
+
+            try {
+                const res = await fetch('/api/auth/verify-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, otp, full_name: fullName })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    window.location.href = data.redirect_url || '/job-assessment';
+                } else {
+                    showOtpAlert(data.error || 'Invalid or expired OTP.', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>Verify OTP & Open Job Assessment</span><i class="fa-solid fa-circle-check"></i>';
+                }
+            } catch (e) {
+                showOtpAlert('Network error verifying OTP.', 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<span>Verify OTP & Open Job Assessment</span><i class="fa-solid fa-circle-check"></i>';
             }
         }
 

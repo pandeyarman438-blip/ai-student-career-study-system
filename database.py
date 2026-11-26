@@ -264,6 +264,18 @@ def init_db():
         )
     """)
 
+    # 13. Email OTP Verification Table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS email_otps (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT NOT NULL,
+            otp_code TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            used INTEGER DEFAULT 0,
+            created_at TEXT NOT NULL
+        )
+    """)
+
     conn.commit()
 
     # Seed presets if empty
