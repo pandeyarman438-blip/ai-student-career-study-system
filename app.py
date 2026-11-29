@@ -25,7 +25,21 @@ from datetime import datetime, timedelta
 import database
 import ai_engine
 
+# Load optional .env file for SMTP / SECRET_KEY / GEMINI_API_KEY
+_env_path = os.path.join(os.path.dirname(__file__), ".env")
+if os.path.exists(_env_path):
+    try:
+        with open(_env_path, "r", encoding="utf-8") as _ef:
+            for _line in _ef:
+                _line = _line.strip()
+                if _line and not _line.startswith("#") and "=" in _line:
+                    _k, _v = _line.split("=", 1)
+                    os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
+    except Exception:
+        pass
+
 app = Flask(__name__)
+app.config["TEMPLATES_AUTO_RELOAD"] = True
 app.secret_key = os.environ.get("SECRET_KEY", "ai_student_career_study_system_secure_key")
 
 # Ensure database is initialized
@@ -264,16 +278,38 @@ def register_page():
     return redirect(url_for("job_assessment_page"))
 
 
+def _load_dotenv_file():
+    """Loads/refreshes key=value pairs from .env if present."""
+    env_path = os.path.join(os.path.dirname(__file__), ".env")
+    if os.path.exists(env_path):
+        try:
+            with open(env_path, "r", encoding="utf-8") as ef:
+                for line in ef:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        k, v = line.split("=", 1)
+                        k = k.strip()
+                        v = v.strip().strip('"').strip("'")
+                        if v:
+                            os.environ[k] = v
+        except Exception:
+            pass
+
+
+_load_dotenv_file()
+
+
 def send_otp_email(to_email, otp_code):
-    """Sends a 6-digit login OTP via SMTP when configured; otherwise returns fallback status."""
-    smtp_host = os.environ.get("SMTP_HOST", "").strip()
+    """Sends a live 6-digit login OTP via SMTP (e.g. Gmail App Password)."""
+    _load_dotenv_file()
+    smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip() or "smtp.gmail.com"
     smtp_port = int(os.environ.get("SMTP_PORT", "587") or 587)
     smtp_user = os.environ.get("SMTP_USER", "").strip()
-    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
-    smtp_from = os.environ.get("SMTP_FROM", smtp_user).strip() or "noreply@edupulse-ai.app"
+    smtp_pass = os.environ.get("SMTP_PASS", "").strip().replace(" ", "")
+    smtp_from = os.environ.get("SMTP_FROM", smtp_user).strip() or smtp_user
 
-    if not (smtp_host and smtp_user and smtp_pass):
-        return False, "SMTP not configured"
+    if not (smtp_user and smtp_pass) or "your.email@" in smtp_user or "your_16_char" in smtp_pass:
+        return False, "Live Email SMTP is not configured yet. Please set SMTP_USER and Gmail App Password (SMTP_PASS) in .env."
 
     try:
         msg = EmailMessage()
@@ -299,20 +335,25 @@ def send_otp_email(to_email, otp_code):
             subtype="html"
         )
 
-        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
-            server.ehlo()
-            if smtp_port != 465:
+        if smtp_port == 465:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15) as server:
+                server.login(smtp_user, smtp_pass)
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+                server.ehlo()
                 server.starttls()
-            server.login(smtp_user, smtp_pass)
-            server.send_message(msg)
+                server.ehlo()
+                server.login(smtp_user, smtp_pass)
+                server.send_message(msg)
         return True, "Email sent"
     except Exception as e:
-        return False, str(e)
+        return False, f"SMTP send failed: {e}"
 
 
 @app.route('/api/auth/send-otp', methods=['POST'])
 def api_send_login_otp():
-    """Generates and emails a 6-digit OTP for passwordless email login."""
+    """Generates and sends a live 6-digit OTP to the user's email inbox."""
     data = request.get_json() or {}
     email = (data.get("email") or "").strip().lower()
     if not email or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
@@ -325,7 +366,6 @@ def api_send_login_otp():
 
     conn = database.get_db()
     cursor = conn.cursor()
-    # Invalidate previous unused OTPs for this email
     cursor.execute("UPDATE email_otps SET used = 1 WHERE LOWER(email) = ? AND used = 0", (email,))
     cursor.execute("""
         INSERT INTO email_otps (email, otp_code, expires_at, used, created_at)
@@ -335,15 +375,19 @@ def api_send_login_otp():
     conn.close()
 
     sent, info = send_otp_email(email, otp_code)
-    resp = {
+    if not sent:
+        return jsonify({
+            "success": False,
+            "smtp_sent": False,
+            "error": info
+        }), 503
+
+    return jsonify({
         "success": True,
         "email": email,
-        "smtp_sent": sent,
-        "message": f"6-digit OTP sent to {email}!" if sent else "OTP generated! (Configure SMTP env vars to deliver directly to inbox — instant verification OTP shown below.)"
-    }
-    if not sent:
-        resp["demo_otp"] = otp_code
-    return jsonify(resp)
+        "smtp_sent": True,
+        "message": f"Live 6-digit OTP sent to {email}! Check your Inbox or Spam folder."
+    })
 
 
 @app.route('/api/auth/verify-otp', methods=['POST'])
