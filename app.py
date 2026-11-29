@@ -299,8 +299,110 @@ def _load_dotenv_file():
 _load_dotenv_file()
 
 
+def _build_otp_email_content(otp_code):
+    """Builds subject, plain text, and HTML body for login OTP emails."""
+    subject = f"Your EduPulse AI Login OTP: {otp_code}"
+    text_body = (
+        f"Hello,\n\nYour 6-digit One-Time Password (OTP) to sign in to EduPulse AI Career Study System is:\n\n"
+        f"    {otp_code}\n\n"
+        f"This OTP expires in 10 minutes. Do not share it with anyone.\n\n- EduPulse AI"
+    )
+    html_body = (
+        f"""
+        <div style="font-family:Arial,sans-serif;background:#061714;color:#f1f5f9;padding:24px;border-radius:16px;max-width:480px;">
+            <h2 style="color:#fbbf24;margin:0 0 8px;">EduPulse AI Career System</h2>
+            <p style="font-size:14px;color:#cbd5e1;">Use this 6-digit OTP to verify your email and sign in:</p>
+            <div style="background:#0c2621;border:1px solid #10b981;padding:16px;border-radius:12px;text-align:center;margin:16px 0;">
+                <span style="font-size:32px;font-weight:800;letter-spacing:8px;color:#34d399;">{otp_code}</span>
+            </div>
+            <p style="font-size:12px;color:#94a3b8;">Valid for 10 minutes. Ignore if you did not request this code.</p>
+        </div>
+        """
+    )
+    return subject, text_body, html_body
+
+
+def _send_otp_via_https_api(to_email, otp_code, subject, text_body, html_body, smtp_from):
+    """Sends OTP over HTTPS (port 443) for hosts like Render Free where SMTP ports are blocked."""
+    import requests
+
+    webhook_url = os.environ.get("EMAIL_WEBHOOK_URL", "").strip()
+    if webhook_url:
+        payload = {
+            "to": to_email,
+            "subject": subject,
+            "text": text_body,
+            "html": html_body,
+            "otp": otp_code,
+        }
+        webhook_secret = os.environ.get("EMAIL_WEBHOOK_SECRET", "").strip()
+        if webhook_secret:
+            payload["secret"] = webhook_secret
+        try:
+            resp = requests.post(webhook_url, json=payload, timeout=15)
+            if 200 <= resp.status_code < 300:
+                try:
+                    body = resp.json()
+                    if isinstance(body, dict) and body.get("success") is False:
+                        return False, f"Email webhook error: {body.get('error', resp.text[:200])}"
+                except ValueError:
+                    pass
+                return True, "Email sent via HTTPS webhook"
+            return False, f"Email webhook failed ({resp.status_code}): {resp.text[:200]}"
+        except Exception as e:
+            return False, f"Email webhook request failed: {e}"
+
+    brevo_key = os.environ.get("BREVO_API_KEY", "").strip()
+    if brevo_key:
+        sender_email = os.environ.get("BREVO_SENDER_EMAIL", "").strip() or smtp_from
+        if not sender_email or "your.email@" in sender_email:
+            return False, "Set BREVO_SENDER_EMAIL or SMTP_FROM in environment variables."
+        try:
+            resp = requests.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={"api-key": brevo_key, "Content-Type": "application/json"},
+                json={
+                    "sender": {"name": "EduPulse AI", "email": sender_email},
+                    "to": [{"email": to_email}],
+                    "subject": subject,
+                    "htmlContent": html_body,
+                    "textContent": text_body,
+                },
+                timeout=15,
+            )
+            if 200 <= resp.status_code < 300:
+                return True, "Email sent via Brevo API"
+            return False, f"Brevo API failed ({resp.status_code}): {resp.text[:200]}"
+        except Exception as e:
+            return False, f"Brevo API request failed: {e}"
+
+    resend_key = os.environ.get("RESEND_API_KEY", "").strip()
+    if resend_key:
+        sender_email = os.environ.get("RESEND_FROM", "").strip() or "EduPulse AI <onboarding@resend.dev>"
+        try:
+            resp = requests.post(
+                "https://api.resend.com/emails",
+                headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
+                json={
+                    "from": sender_email,
+                    "to": [to_email],
+                    "subject": subject,
+                    "html": html_body,
+                    "text": text_body,
+                },
+                timeout=15,
+            )
+            if 200 <= resp.status_code < 300:
+                return True, "Email sent via Resend API"
+            return False, f"Resend API failed ({resp.status_code}): {resp.text[:200]}"
+        except Exception as e:
+            return False, f"Resend API request failed: {e}"
+
+    return None, ""
+
+
 def send_otp_email(to_email, otp_code):
-    """Sends a live 6-digit login OTP via SMTP (e.g. Gmail App Password)."""
+    """Sends a live 6-digit login OTP via HTTPS Email API (Render Free compatible) or SMTP."""
     _load_dotenv_file()
     smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip() or "smtp.gmail.com"
     smtp_port = int(os.environ.get("SMTP_PORT", "587") or 587)
@@ -308,32 +410,22 @@ def send_otp_email(to_email, otp_code):
     smtp_pass = os.environ.get("SMTP_PASS", "").strip().replace(" ", "")
     smtp_from = os.environ.get("SMTP_FROM", smtp_user).strip() or smtp_user
 
+    subject, text_body, html_body = _build_otp_email_content(otp_code)
+
+    https_sent, https_msg = _send_otp_via_https_api(to_email, otp_code, subject, text_body, html_body, smtp_from)
+    if https_sent is not None:
+        return https_sent, https_msg
+
     if not (smtp_user and smtp_pass) or "your.email@" in smtp_user or "your_16_char" in smtp_pass:
-        return False, "Live Email SMTP is not configured yet. Please set SMTP_USER and Gmail App Password (SMTP_PASS) in .env."
+        return False, "Live Email is not configured. Set EMAIL_WEBHOOK_URL / BREVO_API_KEY / RESEND_API_KEY (for Render Free) or SMTP credentials in .env."
 
     try:
         msg = EmailMessage()
-        msg["Subject"] = f"Your EduPulse AI Login OTP: {otp_code}"
+        msg["Subject"] = subject
         msg["From"] = smtp_from
         msg["To"] = to_email
-        msg.set_content(
-            f"Hello,\n\nYour 6-digit One-Time Password (OTP) to sign in to EduPulse AI Career Study System is:\n\n"
-            f"    {otp_code}\n\n"
-            f"This OTP expires in 10 minutes. Do not share it with anyone.\n\n- EduPulse AI"
-        )
-        msg.add_alternative(
-            f"""
-            <div style="font-family:Arial,sans-serif;background:#061714;color:#f1f5f9;padding:24px;border-radius:16px;max-width:480px;">
-                <h2 style="color:#fbbf24;margin:0 0 8px;">EduPulse AI Career System</h2>
-                <p style="font-size:14px;color:#cbd5e1;">Use this 6-digit OTP to verify your email and sign in:</p>
-                <div style="background:#0c2621;border:1px solid #10b981;padding:16px;border-radius:12px;text-align:center;margin:16px 0;">
-                    <span style="font-size:32px;font-weight:800;letter-spacing:8px;color:#34d399;">{otp_code}</span>
-                </div>
-                <p style="font-size:12px;color:#94a3b8;">Valid for 10 minutes. Ignore if you did not request this code.</p>
-            </div>
-            """,
-            subtype="html"
-        )
+        msg.set_content(text_body)
+        msg.add_alternative(html_body, subtype="html")
 
         if smtp_port == 465:
             with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15) as server:
@@ -347,6 +439,13 @@ def send_otp_email(to_email, otp_code):
                 server.login(smtp_user, smtp_pass)
                 server.send_message(msg)
         return True, "Email sent"
+    except OSError as e:
+        if getattr(e, "errno", None) == 101 or "unreachable" in str(e).lower() or "timed out" in str(e).lower():
+            return False, (
+                f"SMTP blocked/unreachable ({e}). Render Free blocks outbound SMTP ports 25/465/587 — "
+                "set EMAIL_WEBHOOK_URL (Google Apps Script) or BREVO_API_KEY in Render Environment Variables."
+            )
+        return False, f"SMTP send failed: {e}"
     except Exception as e:
         return False, f"SMTP send failed: {e}"
 
